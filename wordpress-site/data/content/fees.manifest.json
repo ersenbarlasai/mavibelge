@@ -2899,12 +2899,12 @@
         {
           "label": "Sınav ücreti",
           "units": [],
-          "amount_kurus": 1450000,
+          "amount_kurus": 1400000,
           "sort_order": 0
         }
       ],
-      "min_amount_kurus": 1450000,
-      "max_amount_kurus": 1450000,
+      "min_amount_kurus": 1400000,
+      "max_amount_kurus": 1400000,
       "vat_included": true,
       "certificate_print_fee_kurus": 150000,
       "source_name": "2026 Yeni Meslekler Ücret Tarifesi",

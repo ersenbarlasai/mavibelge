@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "tariff_price_corrections",
+  "correction_version": "2026-12-10.1",
+  "decided_on": "2026-12-10",
+  "basis": "Kullanıcının 2026-12-10 tarihinde verdiği yeni \"2026 YENİ MESLEKLİ ÜCRET TARİFESİ\" PDF'i, sitede kullanılan önceki sürümün yerine geçer. İki PDF'in dört sayfası kelime düzeyinde karşılaştırıldı; tek fark sayfa 3'teki PVC Doğrama Montajcısı -3 tutarıdır (14500 TL -> 14000 TL). Yeni meslek, grup, seviye, kod, birim veya başka tutar değişikliği yoktur. Fiyatlar %20 KDV dahil, 1.500 TL MYK belge basım ücreti hariçtir (değişmedi). Canlıda tutar 2026-12-10'da yönetim panelinden elle değiştirildi; bu katman kaynak veriyi aynı tutara getirir.",
+  "evidence": {
+    "pdf_file": "wordpress-site/data/sources/ucret/2026-yeni-meslekli-ucret-tarifesi-20261210.pdf",
+    "pdf_sha256": "35953e8fc66f9eb710ca495a1a7927e5bd775795ea0a1eeb5a0ed46caee209c0",
+    "replaces_pdf_file": "tanitim-site/ucret/2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf",
+    "replaces_pdf_sha256": "87d1002bdc03edb8078b22c2d85b6e4fe0a62effa823c0b5028edbea7832627e"
+  },
+  "fee_price_changes": [
+    {
+      "source_key": "fee:insaat:3:pvc-dograma-montajcisi",
+      "source_index": 80,
+      "profession_name": "PVC Doğrama Montajcısı",
+      "level": 3,
+      "qualification_code": "14UY0195-3/00",
+      "option_index": 0,
+      "option_label": "Sınav ücreti",
+      "from_amount_try": 14500,
+      "to_amount_try": 14000,
+      "evidence": {
+        "page": 3,
+        "observation_index": 80,
+        "observed_name": "PVC DOĞRAMA MONTAJCISI"
+      }
+    }
+  ]
+}

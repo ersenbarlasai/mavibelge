@@ -41,9 +41,11 @@ docker exec "$WP" sh -c 'stat -c %y /var/www/html/wp-content/uploads > /tmp/mbfx
 for f in "$REPO"/tanitim-site/assets/images/content/real-*.png; do docker cp "$(cygpath -m "$f")" "$WP":/var/www/html/wp-content/uploads/mbfx-catalog/ >/dev/null; done
 docker exec "$WP" sh -c 'chown -R www-data:www-data /var/www/html/wp-content/uploads/mbfx-catalog'
 fx option update permalink_structure "/index.php/%postname%/" >/dev/null
-# 0) HEAD (0.5.6) eklentisi + HEAD (düzeltilmemiş) data/content — git deposundan, LF (satır sonu dönüşümü YOK)
+# 0) Düzeltme ÖNCESİ commit'in (0.5.6) eklentisi + düzeltilmemiş data/content — git deposundan, LF (satır sonu dönüşümü YOK).
+#    HEAD DEĞİL, sabit commit: PR #6 birleştikten sonra HEAD 0.5.7'dir. Varsayılan 46ec63d (main, PR #5 birleşimi = canlıdaki eski durum).
+OLD_REF="${MB_GC_OLD_REF:-46ec63d3ad2fc3f535edb6547bd181e621e34407}"
 rm -rf "$OUT/head" && mkdir -p "$OUT/head"
-git -C "$(cygpath -m "$REPO")" -c core.autocrlf=false archive HEAD wordpress-site/wp-content/plugins/mavibelge-core wordpress-site/data/content | tar -x -C "$OUT/head"
+git -C "$(cygpath -m "$REPO")" -c core.autocrlf=false archive "$OLD_REF" wordpress-site/wp-content/plugins/mavibelge-core wordpress-site/data/content | tar -x -C "$OUT/head"
 docker cp "$(cygpath -m "$OUT/head/wordpress-site/wp-content/plugins/mavibelge-core")" "$WP":/var/www/html/wp-content/plugins/mbfx-core-056 >/dev/null
 docker cp "$(cygpath -m "$OUT/head/wordpress-site/data/content")" "$WP":/tmp/mbfx-gc-head-data >/dev/null
 docker exec "$WP" sh -c 'chown -R www-data:www-data /var/www/html/wp-content/plugins/mbfx-core-056 /tmp/mbfx-gc-head-data'
@@ -51,6 +53,7 @@ echo "HEAD eklentisi: $(grep -m1 'Version:' "$OUT/head/wordpress-site/wp-content
 fx plugin deactivate mavibelge-core >/dev/null 2>&1
 fx plugin activate mbfx-core-056 2>&1 | tail -1
 [ -f "$OUT/head/wordpress-site/wp-content/plugins/mavibelge-core/mavibelge-core.php" ] || echo "FAIL  HEAD eklentisi çıkarılamadı"
+grep -q '^ \* Version: *0\.5\.6' "$OUT/head/wordpress-site/wp-content/plugins/mavibelge-core/mavibelge-core.php" || echo "FAIL  eski durum commit'i ($OLD_REF) 0.5.6 eklentisi değil"
 # 1) ESKİ CANLI DURUM (0.5.6): aktarım + yayın + yönetici düzenlemesi
 fxold --user=mbadmin eval-file /opt/mb-runtime/group-correction-fixtures.php old > "$OUT/old.json" 2> "$OUT/old.err"
 echo "eski durum fixture exit=$? :: $(tr -d '\n' < "$OUT/old.json") hata=$(wc -l < "$OUT/old.err")"

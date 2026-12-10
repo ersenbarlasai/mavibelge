@@ -20,6 +20,7 @@ const { slugify } = require('./slug');
 const { EXPECTED } = require('./expected-counts');
 const { buildSectorNotes, buildQualificationNotes } = require('./manifest-notes');
 const corrLib = require('./tariff-group-corrections');
+const priceLib = require('./tariff-price-corrections');
 
 function loadSchema(schemaDir, fileName) {
 	return JSON.parse(fs.readFileSync(path.join(schemaDir, fileName), 'utf8'));
@@ -310,6 +311,18 @@ function validateSourcesShape(sources, errors) {
 			errors.push('sources.corrections: ' + e);
 		});
 	}
+	// 2026-12-10 — fiyat düzeltme katmanı da kaynağın parçasıdır (tutarlar "dondurulmuş kaynak + katman" ile karşılaştırılır).
+	const pc = sources.priceCorrections;
+	if (!isPlainObjectForValidation(pc) || !isPlainObjectForValidation(pc.data) || pc.repoRelativePath !== priceLib.PRICE_CORRECTIONS_REL_PATH ||
+		'string' !== typeof pc.sha256 || !/^[0-9a-f]{64}$/.test(pc.sha256)) {
+		errors.push('sources.priceCorrections: {data: obje, repoRelativePath: "' + priceLib.PRICE_CORRECTIONS_REL_PATH + '", sha256: 64-hex} olmalı.');
+		return false;
+	}
+	if (ok) {
+		priceLib.validatePriceCorrections(pc.data, sources).forEach(function (e) {
+			errors.push('sources.priceCorrections: ' + e);
+		});
+	}
 	return ok;
 }
 
@@ -426,6 +439,7 @@ function validateManifestSet(input, schemaDir) {
 	const sourcesUsable = validateSourcesShape(sources, errors);
 	// Kaynak yoksa düzeltme de bilinmez: kayıt-içi formüller düzeltmesiz (en katı) biçimde denetlenir.
 	const corr = corrLib.index(sourcesUsable ? sources.corrections.data : corrLib.emptyCorrections());
+	const priceIdx = priceLib.index(sourcesUsable ? sources.priceCorrections.data : priceLib.emptyPriceCorrections());
 	const sourceSectorCount = sourcesUsable ? sources.sectors.data.length : null;
 
 	// §6 — zarf `source` alanı doğrudan gerçek çıkarım meta verisiyle
@@ -725,13 +739,14 @@ function validateManifestSet(input, schemaDir) {
 			if (!Array.isArray(src.options) || !Array.isArray(fee.price_options) || src.options.length !== fee.price_options.length) {
 				errors.push('fees[' + fee.source_index + ']: price_options sayısı kaynakla uyuşmuyor.');
 			} else {
-				src.options.forEach(function (srcOpt, i) {
+				const effectiveOptions = priceLib.applyToOptions(srcKey, src.options, priceIdx);
+				effectiveOptions.forEach(function (srcOpt, i) {
 					const built = fee.price_options[i];
 					if (!built) {
 						return; // length mismatch already reported above
 					}
 					if ((srcOpt.label || '').trim() !== built.label) { errors.push('fees[' + fee.source_index + '].price_options[' + i + ']: label kaynakla uyuşmuyor.'); }
-					if (srcOpt.amount * 100 !== built.amount_kurus) { errors.push('fees[' + fee.source_index + '].price_options[' + i + ']: amount_kurus kaynaktan (x100) sapıyor.'); }
+					if (srcOpt.amount * 100 !== built.amount_kurus) { errors.push('fees[' + fee.source_index + '].price_options[' + i + ']: amount_kurus kaynak+fiyat düzeltmesinden (x100) sapıyor.'); }
 					const srcUnits = Array.isArray(srcOpt.units) ? srcOpt.units : [];
 					if (JSON.stringify(srcUnits) !== JSON.stringify(built.units)) { errors.push('fees[' + fee.source_index + '].price_options[' + i + ']: units kaynakla uyuşmuyor.'); }
 				});

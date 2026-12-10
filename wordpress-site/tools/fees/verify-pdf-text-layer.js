@@ -23,6 +23,10 @@ const cp = require('child_process');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const PDF_DIR = path.join(REPO, 'tanitim-site', 'ucret');
+/** build-approval-matrix.js pdfPath() ile aynı kural: `dir` (depo-göreli) varsa oradan. */
+function pdfPath(meta) {
+	return meta.dir ? path.join(REPO, meta.dir, meta.file) : path.join(PDF_DIR, meta.file);
+}
 const NOISE_LINE = /mavibelge\.com\.tr|0\(542\)|0\(326\)|KDV|BASIM|BAS[İI]M|(?<!\d)1500\s*TL|[Aa]daylar|belge \S+cretini/i;
 
 const BIN = process.env.MB_PDFTOTEXT || 'pdftotext';
@@ -34,8 +38,8 @@ function probe() {
 	return { ok: true };
 }
 
-function pageNumbers(file, page) {
-	const txt = cp.execFileSync(BIN, ['-layout', '-f', String(page), '-l', String(page), path.join(PDF_DIR, file), '-'], { encoding: 'latin1', stdio: ['ignore', 'pipe', 'ignore'] });
+function pageNumbers(meta, page) {
+	const txt = cp.execFileSync(BIN, ['-layout', '-f', String(page), '-l', String(page), pdfPath(meta), '-'], { encoding: 'latin1', stdio: ['ignore', 'pipe', 'ignore'] });
 	const lines = txt.split('\n').filter((l) => !NOISE_LINE.test(l));
 	return (lines.join('\n').match(/(?<![\d.,/-])\d{4,5}(?![\d/-])/g) || []).map(Number).sort((a, b) => a - b);
 }
@@ -66,7 +70,7 @@ function run() {
 				results.push({ pdf: key, page: pg, status: 'ATLANDI', detail: 'Güzellik PDF fiyatları metin katmanında yok (vektör/görüntü) veya sayfa fiyat içermiyor; yalnız görsel okuma' });
 				continue;
 			}
-			const text = pageNumbers(pdf.file, pg);
+			const text = pageNumbers(pdf, pg);
 			const mine = observedAmounts(obs, key, pg);
 			const same = JSON.stringify(text) === JSON.stringify(mine);
 			let detail = text.length + ' tutar';
