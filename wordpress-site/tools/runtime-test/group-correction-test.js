@@ -20,6 +20,9 @@ const REPO = process.argv[3];
 const DATA = path.join(REPO, 'wordpress-site', 'data', 'content');
 const CORR = JSON.parse(fs.readFileSync(path.join(DATA, 'tariff-group-corrections.json'), 'utf8'));
 const FEES = JSON.parse(fs.readFileSync(path.join(DATA, 'fees.manifest.json'), 'utf8')).records;
+// 2026-12-10 — fiyat düzeltme katmanı: eski (düzeltme öncesi) veride bu ücretlerin tutarı farklıdır; tam önizlemede
+// YALNIZ bunlar güvenli güncelleme (safe_update) olarak görünür ve yayıncıda "not_unchanged" sayılır.
+const PRICE_KEYS = Array.from(new Set(JSON.parse(fs.readFileSync(path.join(DATA, 'tariff-price-corrections.json'), 'utf8')).fee_price_changes.map((c) => c.source_key))).sort();
 const EDITED = 'fee:enerji:3:elektrik-tesisatcisi';
 let pass = 0;
 let fail = 0;
@@ -205,12 +208,14 @@ const expectedOldIn = (slug) => FEES.filter((f) => (oldSlugOf[f.source_key] || f
 	// tam içe aktarma önizlemesi: yalnız yönetici düzenlemesi çakışma
 	r = await ajax('preview_stage', { stage: 'all' });
 	const sum = r.json && r.json.summary;
-	check('tam içe aktarma önizlemesi (201 kayıt): oluşturma 0, güncelleme 0, engel 0; çakışma YALNIZ yönetici düzenlemesi (1); düzenleme yeni taban olarak benimsenmedi',
-		!!sum && sum.total === 201 && sum.operations.create === 0 && sum.operations.update === 0 && sum.operations.blocked === 0 && sum.operations.conflict === 1 && sum.operations.unchanged === 200, JSON.stringify(sum));
+	const updates = ((r.json && r.json.entries) || []).filter((e) => 'update' === e.decision);
+	check('tam içe aktarma önizlemesi (201 kayıt): oluşturma 0, engel 0; çakışma YALNIZ yönetici düzenlemesi (1); güncelleme YALNIZ fiyat katmanındaki ücretler (' + PRICE_KEYS.length + ', safe_update); düzenleme yeni taban olarak benimsenmedi',
+		!!sum && sum.total === 201 && sum.operations.create === 0 && sum.operations.update === PRICE_KEYS.length && sum.operations.blocked === 0 && sum.operations.conflict === 1 && sum.operations.unchanged === 200 - PRICE_KEYS.length
+		&& JSON.stringify(updates.map((e) => e.source_key).sort()) === JSON.stringify(PRICE_KEYS) && updates.every((e) => 'fee' === e.type && 'safe_update' === e.reason), JSON.stringify(sum) + ' ' + JSON.stringify(updates));
 	r = await ajax('preview_fee_publish');
 	const fs1 = r.json && r.json.summary;
-	check('Faz 15 yayıncı: 103 karar yayın; 102 ücret "araçla yayında" (geri alınabilir); yönetici düzenlemeli 1 ücret not_unchanged (yayında kalır)',
-		!!fs1 && fs1.published === 102 && fs1.deactivatable === 102 && fs1.not_unchanged === 1, JSON.stringify(fs1));
+	check('Faz 15 yayıncı: 103 karar yayın; ' + (102 - PRICE_KEYS.length) + ' ücret "araçla yayında" (geri alınabilir); yönetici düzenlemeli 1 ücret + fiyatı güncellenecek ' + PRICE_KEYS.length + ' ücret not_unchanged (yayında kalır)',
+		!!fs1 && fs1.published === 102 - PRICE_KEYS.length && fs1.deactivatable === 102 - PRICE_KEYS.length && fs1.not_unchanged === 1 + PRICE_KEYS.length, JSON.stringify(fs1));
 
 	/* ---------------- 4) ziyaretçi sayfaları (önbellek açık) ---------------- */
 	// Ziyaretçi düz HTTP ile gelir; https işareti açık kalırsa WordPress bağlantıları https:// üretir (yalnız test ortamı).

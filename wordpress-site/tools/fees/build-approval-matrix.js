@@ -34,6 +34,10 @@ const DATA_DIR = path.join(WS, 'data', 'content');
 const PUBLICATION_FILE = 'fee-publication.manifest.json';
 const TEMPLATES = path.join(__dirname, 'templates');
 const PDF_DIR = path.join(REPO, 'tanitim-site', 'ucret');
+/** PDF yolu: `dir` (depo-göreli) varsa oradan, yoksa dondurulmuş tanitim-site/ucret'ten. 2026-12-10: yeni tarife PDF'i wordpress-site/data/sources/ucret altında. */
+function pdfPath(meta) {
+	return meta.dir ? path.join(REPO, meta.dir, meta.file) : path.join(PDF_DIR, meta.file);
+}
 
 /** Kurum kararları (tek kaynak). */
 const INSTITUTION_DECISIONS = {
@@ -185,7 +189,7 @@ function loadInputs(opts) {
 	});
 	if (!opts.skipPdfHash) {
 		for (const k of Object.keys(obsDoc.pdfs)) {
-			const p = path.join(PDF_DIR, obsDoc.pdfs[k].file);
+			const p = pdfPath(obsDoc.pdfs[k]);
 			if (!fs.existsSync(p)) errors.push('PDF yok: ' + obsDoc.pdfs[k].file);
 			else if (sha256(fs.readFileSync(p)) !== obsDoc.pdfs[k].sha256) errors.push('PDF SHA-256 değişmiş (transkripsiyon geçersiz): ' + obsDoc.pdfs[k].file);
 		}
@@ -503,6 +507,7 @@ function renderOutputs(opts) {
 	outputs['onay-matrisi.md'] = template('onay-matrisi.md', {
 		TOTAL: S.total, VERDICT_LINES: verdictLines, TABLE: renderMdTable(mdHeaders, mdRows),
 		YENI_SHA: obsDoc.pdfs.yeni.sha256, GUZ_SHA: obsDoc.pdfs.guz.sha256,
+		YENI_FILE: (obsDoc.pdfs.yeni.dir ? obsDoc.pdfs.yeni.dir : 'tanitim-site/ucret') + '/' + obsDoc.pdfs.yeni.file,
 	});
 	// 19 bağlantısız
 	const un = rows.filter((r) => !r.linked);

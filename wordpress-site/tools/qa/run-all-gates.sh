@@ -29,6 +29,7 @@ gate "içerik manifesti testleri" node tools/import/test-content-manifest.js
 gate "Ücret onay matrisi testleri (103 kayıt, 84/19, 96/7, fail-closed)" node tools/fees/test-approval-matrix.js
 gate "Ücret onay matrisi çıktıları == üretici (byte-eşit)" node tools/fees/build-approval-matrix.js --check
 gate "Tarife grubu düzeltme katmanı (2026-12-09: 103 ücret PDF grubu, Elektrik, liman->Lojistik, onay sürekliliği)" node tools/fees/test-tariff-groups.js
+gate "Tarife fiyat düzeltme katmanı (2026-12-10: yeni PDF, PVC Doğrama Montajcısı 14.500 -> 14.000, fail-closed)" node tools/import/test-tariff-price-corrections.js
 gate "Ücret PDF metin katmanı tutar çapraz kontrolü (Yeni Meslekler 4 sayfa; pdftotext ZORUNLU, yoksa FAIL)" node tools/fees/verify-pdf-text-layer.js
 gate "pdftotext bağımlılık davranışı (eksikse çıkış 3 + kapı FAIL)" node tools/fees/test-verify-pdf-text-layer.js
 gate "Faz 6B2/6B3/7/8 statik sözleşme" node tools/test-faz6b2-static-contract.js

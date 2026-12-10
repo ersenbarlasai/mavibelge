@@ -6,6 +6,8 @@
 
 > **2026-12-09 — katalog tarafı notu (eklenti 0.5.7):** yeterlilik manifesti şema **3.0.0**: `sector_slug` yerine sıralı, tekil `sector_slugs` dizisi; yönetilen alan `sector_term_ids` (sıralı int listesi). 0.5.6 ve öncesinin tek `sector_term_id` hash'i eski biçim olarak tanınır (içerik aynıysa `unchanged`). Ücret `source_key`'i değişmez (`fee:<eski-grup>:<düzey>:<meslek>`); düzeltilen 15 ücretin doğal anahtarı eski + yeni grubu tarar, böylece yinelenen kayıt oluşmaz. Mevcut veride grup değişikliği tam aktarımla DEĞİL, dar bakım aracıyla yapılır: [`admin-import-operations.md`](admin-import-operations.md) §8.4.
 
+> **2026-12-10 — fiyat düzeltme katmanı (yalnız derleme anı):** kurum yeni tarife PDF'i yayımladığında değişen tutar dondurulmuş `tanitim-site/assets/data/fees.js`'e değil, sürümlü `wordpress-site/data/content/tariff-price-corrections.json` katmanına yazılır (kapalı alan kümesi; her `from_amount_try` kaynaktaki güncel tutara eşit olmalı, aksi hâlde katman bayattır; yalnız tutar değişir). Yeni PDF kanıt olarak `wordpress-site/data/sources/ucret/` altındadır ve SHA-256'sı katmanda ve `tools/fees/pdf-observations.json`'da sabitlenir. `build-manifest.js` katmanı uygular, paylaşılan doğrulayıcı tutarları "kaynak + katman" ile karşılaştırır (`tools/import/test-tariff-price-corrections.js`). Katman eklentiye/veri paketine girmez; eklenti yalnız üretilmiş `fees.manifest.json`'u okur. Canlıda panelden aynı tutara elle getirilmiş bir kayıt, yeni veri paketiyle de içe aktarım önizlemesinde `conflict` (`both_changed`) görünür: içe aktarıcı elle düzenlemeyi ezmez ve kendiliğinden benimsemez.
+
 ## 1. Kaynak ve manifest
 
 | | Haber | Referans |

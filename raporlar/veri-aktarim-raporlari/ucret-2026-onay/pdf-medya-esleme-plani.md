@@ -6,10 +6,10 @@
 
 | Kaynak PDF | SHA-256 | Bağlı ücret kaydı | Kullanılan sayfalar |
 |---|---|---|---|
-| 2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf | `87d1002bdc03edb8078b22c2d85b6e4fe0a62effa823c0b5028edbea7832627e` | 96 | bkz. aşağıdaki satır |
+| 2026-yeni-meslekli-ucret-tarifesi-20261210.pdf | `35953e8fc66f9eb710ca495a1a7927e5bd775795ea0a1eeb5a0ed46caee209c0` | 96 | bkz. aşağıdaki satır |
 | 2026 GÜZELLİK FİYAT LİSTESİ (1) (1).pdf | `e91fa707de42fb532230218b06cb33b5ebff1c578172e0111f3f3e9453b33e44` | 7 | bkz. aşağıdaki satır |
 
-- 2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf — SHA-256 `87d1002bdc03edb8078b22c2d85b6e4fe0a62effa823c0b5028edbea7832627e` — 96 kayıt — sayfalar: s.1=32, s.2=21, s.3=30, s.4=13
+- 2026-yeni-meslekli-ucret-tarifesi-20261210.pdf — SHA-256 `35953e8fc66f9eb710ca495a1a7927e5bd775795ea0a1eeb5a0ed46caee209c0` — 96 kayıt — sayfalar: s.1=32, s.2=21, s.3=30, s.4=13
 - 2026 GÜZELLİK FİYAT LİSTESİ (1) (1).pdf — SHA-256 `e91fa707de42fb532230218b06cb33b5ebff1c578172e0111f3f3e9453b33e44` — 7 kayıt — sayfalar: s.2=7
 - Toplam: 103 kayıt = 96 + 7. Manifestteki `source_name` ("2026 Yeni Meslekler Ücret Tarifesi" / "2026 Güzellik Fiyat Listesi") kaydın PDF'ini belirler; eşleme adla değil bu alanla yapılır.
 - Güzellik kayıtları: `fee:guzellik-sac-bakim:4:guzellik-uzmani`, `fee:guzellik-sac-bakim:4:epilasyon-uzmani`, `fee:guzellik-sac-bakim:4:kuafor`, `fee:guzellik-sac-bakim:3:cilt-bakim-uygulayicisi`, `fee:guzellik-sac-bakim:3:makyaj-uygulayicisi`, `fee:guzellik-sac-bakim:3:protez-tirnak-uygulayicisi`, `fee:guzellik-sac-bakim:3:kozmetik-urunler-tanitim-ve-uygulama-elemani`

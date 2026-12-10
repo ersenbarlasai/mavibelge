@@ -38,6 +38,7 @@ const { validateManifestSet } = require('./lib/validate-manifest-set');
 const { EXPECTED } = require('./lib/expected-counts');
 const { buildSectorNotes, buildQualificationNotes } = require('./lib/manifest-notes');
 const corrLib = require('./lib/tariff-group-corrections');
+const priceLib = require('./lib/tariff-price-corrections');
 
 const SCHEMA_VERSION = '2.0.0';
 /**
@@ -206,9 +207,11 @@ function buildQualificationManifest(sourceQualifications, sourceMeta, sectorBySl
 	return { errors: errors, records: records, byCode: byCode, formatGapCount: formatGapCount };
 }
 
-function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByCode, corrections) {
+function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByCode, corrections, priceCorrections) {
 	const errors = [];
 	const corr = corrLib.index(corrections ? corrections.data : corrLib.emptyCorrections());
+	// 2026-12-10 — fiyat düzeltme katmanı: yalnız tutar; kimlik/ad/etiket/birim kaynaktan aynen gelir.
+	const priceIdx = priceLib.index(priceCorrections ? priceCorrections.data : priceLib.emptyPriceCorrections());
 	const bySourceKey = {};
 	const records = [];
 	const unmatched = [];
@@ -255,7 +258,7 @@ function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByC
 			return;
 		}
 
-		const priceResult = buildCanonicalPriceOptions(row.options);
+		const priceResult = buildCanonicalPriceOptions(priceLib.applyToOptions(sourceKey, row.options, priceIdx));
 		if (!priceResult.ok) {
 			errors.push('fees[' + index + ']: fiyat seçenekleri geçersiz (' + professionName + '): ' + priceResult.errors.join('; '));
 			return;
@@ -420,16 +423,21 @@ function computeAll() {
 	// (WordPress tarafı, sürümlü dosya) ayrı okunur ve kaynağın ÜSTÜNE uygulanır.
 	const sources = extractAll();
 	sources.corrections = corrLib.readCorrections();
+	sources.priceCorrections = priceLib.readPriceCorrections();
 
 	// Düzeltme katmanı önce kendi başına ve dondurulmuş kaynağa karşı doğrulanır; geçmezse hiçbir şey üretilmez.
 	const correctionErrors = corrLib.validateCorrections(sources.corrections.data, sources);
 	if (correctionErrors.length > 0) {
 		return { errors: correctionErrors.map(function (e) { return 'tariff-group-corrections: ' + e; }), files: null, counts: null, unmatchedCount: null };
 	}
+	const priceCorrectionErrors = priceLib.validatePriceCorrections(sources.priceCorrections.data, sources);
+	if (priceCorrectionErrors.length > 0) {
+		return { errors: priceCorrectionErrors.map(function (e) { return 'tariff-price-corrections: ' + e; }), files: null, counts: null, unmatchedCount: null };
+	}
 
 	const sectorResult = buildSectorManifest(sources.sectors, sources.sectors, sources.corrections);
 	const qualificationResult = buildQualificationManifest(sources.qualifications, sources.qualifications, sectorResult.bySlug, sources.corrections);
-	const feeResult = buildFeeManifest(sources.fees, sources.fees, sectorResult.bySlug, qualificationResult.byCode, sources.corrections);
+	const feeResult = buildFeeManifest(sources.fees, sources.fees, sectorResult.bySlug, qualificationResult.byCode, sources.corrections, sources.priceCorrections);
 
 	const allErrors = [].concat(sectorResult.errors, qualificationResult.errors, feeResult.errors);
 	if (allErrors.length > 0) {

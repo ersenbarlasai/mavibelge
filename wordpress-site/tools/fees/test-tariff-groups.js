@@ -116,8 +116,27 @@ check('fiyat seçeneği toplamı 145', fees.reduce((a, r) => a + r.price_options
 const unlinked = fees.filter((r) => r.qualification_source_key === null);
 check('19 bağlantısız kayıt korunmuş (kod uydurulmamış)', unlinked.length === 19 && unlinked.every((r) => r.qualification_code === ''));
 check('Elektrik grubu var; 15 site grubu; tüm ücret grupları gerçek', sectorSlugs.indexOf('elektrik') !== -1 && sectors.length === 15 && fees.every((r) => sectorSlugs.indexOf(r.sector_slug) !== -1));
-const inv = fees.map((r) => ({ k: r.source_key, i: r.source_index, n: r.profession_name, l: r.level, c: r.qualification_code, q: r.qualification_source_key, t: r.pricing_type, o: r.price_options, v: r.vat_included, p: r.certificate_print_fee_kurus, s: r.source_name, pg: r.source_page, mn: r.min_amount_kurus, mx: r.max_amount_kurus }));
-check('ücret kimliği/ad/seviye/kod/fiyat/KDV/basım değişmedi (altın özet)', sha(inv) === GOLDEN_FEE_INVARIANT, sha(inv));
+// 2026-12-10 — fiyat düzeltme katmanı (tariff-price-corrections.json) tutarları bilinçli değiştirir. Grup katmanının fiyata
+// dokunmadığını kanıtlayan altın özet bu yüzden fiyat katmanı GERİ ALINMIŞ (from_amount_try) kayıtlar üzerinden hesaplanır;
+// katmanın yalnız listelediği tutarları değiştirdiği ayrıca doğrulanır.
+const priceDoc = load('tariff-price-corrections.json');
+const priceUndo = {};
+priceDoc.fee_price_changes.forEach((c) => { (priceUndo[c.source_key] = priceUndo[c.source_key] || {})[c.option_index] = c; });
+const priceBad = [];
+const undone = fees.map((r) => {
+	const ch = priceUndo[r.source_key];
+	if (!ch) return r;
+	const o = r.price_options.map((opt, i) => {
+		if (!ch[i]) return opt;
+		if (opt.amount_kurus !== ch[i].to_amount_try * 100) priceBad.push(r.source_key + '#' + i + ' manifest ' + opt.amount_kurus + ' ≠ katman ' + ch[i].to_amount_try * 100);
+		return Object.assign({}, opt, { amount_kurus: ch[i].from_amount_try * 100 });
+	});
+	const amounts = o.map((x) => x.amount_kurus);
+	return Object.assign({}, r, { price_options: o, min_amount_kurus: Math.min.apply(null, amounts), max_amount_kurus: Math.max.apply(null, amounts) });
+});
+check('fiyat katmanı yalnız listelediği tutarları değiştirir (1 kayıt: PVC Doğrama Montajcısı 14.500 → 14.000 TL)', priceBad.length === 0 && priceDoc.fee_price_changes.length === 1 && fees.find((r) => r.source_key === 'fee:insaat:3:pvc-dograma-montajcisi').min_amount_kurus === 1400000, priceBad.join('; '));
+const inv = undone.map((r) => ({ k: r.source_key, i: r.source_index, n: r.profession_name, l: r.level, c: r.qualification_code, q: r.qualification_source_key, t: r.pricing_type, o: r.price_options, v: r.vat_included, p: r.certificate_print_fee_kurus, s: r.source_name, pg: r.source_page, mn: r.min_amount_kurus, mx: r.max_amount_kurus }));
+check('ücret kimliği/ad/seviye/kod/fiyat/KDV/basım değişmedi (altın özet; fiyat katmanı geri alınmış)', sha(inv) === GOLDEN_FEE_INVARIANT, sha(inv));
 check('%20 KDV dahil + 1.500 TL basım hariç her kayıtta', fees.every((r) => r.vat_included === true && r.certificate_print_fee_kurus === 150000));
 const qinv = quals.map((r) => ({ k: r.source_key, c: r.code, n: r.name, l: r.level, rv: r.revision }));
 check('yeterlilik kimliği/kod/ad/seviye değişmedi (altın özet)', sha(qinv) === GOLDEN_QUAL_INVARIANT, sha(qinv));

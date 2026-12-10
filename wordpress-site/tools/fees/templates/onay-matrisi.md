@@ -13,8 +13,8 @@ Karar kuralı: fiyat/birim/sayfa/seviye/belge basım/bağlantı tutarsızlığı
 
 ## Kaynaklar (salt okunur; SHA-256)
 
-- `2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf` — `{{YENI_SHA}}`
-- `2026 GÜZELLİK FİYAT LİSTESİ (1) (1).pdf` — `{{GUZ_SHA}}`
+- `{{YENI_FILE}}` — `{{YENI_SHA}}` (2026-12-10 tarifesi; `tanitim-site/ucret/2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf` yerine geçer — tek fark PVC Doğrama Montajcısı -3: 14.500 → 14.000 TL, `wordpress-site/data/content/tariff-price-corrections.json`)
+- `tanitim-site/ucret/2026 GÜZELLİK FİYAT LİSTESİ (1) (1).pdf` — `{{GUZ_SHA}}`
 
 ## Yöntem ve sınırlar
 

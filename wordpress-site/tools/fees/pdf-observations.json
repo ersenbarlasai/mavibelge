@@ -3,8 +3,9 @@
  "description": "Kaynak ücret PDF'lerinin SAYFA GÖRÜNTÜLERİNDEN (poppler pdftoppm ile render edilip gözle okunarak) elle çıkarılmış transkripsiyon. PDF metin katmanı (font kodlaması bozuk) ve OCR KULLANILMADI. Her satır tek bir manifest kaydına açık indeksle (i) bağlanır; ad benzerliğiyle eşleme YOKTUR. Bu dosya PDF ile manifest karşılaştırmasının tek kaynağıdır; PDF değişirse sha256 uyuşmazlığı işlemi durdurur.",
  "pdfs": {
   "yeni": {
-   "file": "2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf",
-   "sha256": "87d1002bdc03edb8078b22c2d85b6e4fe0a62effa823c0b5028edbea7832627e",
+   "file": "2026-yeni-meslekli-ucret-tarifesi-20261210.pdf",
+   "dir": "wordpress-site/data/sources/ucret",
+   "sha256": "35953e8fc66f9eb710ca495a1a7927e5bd775795ea0a1eeb5a0ed46caee209c0",
    "pages": 4,
    "source_name": "2026 Yeni Meslekler Ücret Tarifesi",
    "vat_statement": {
@@ -20,7 +21,12 @@
    "print_fee_try": 1500,
    "print_fee_included_in_prices": false,
    "year_printed_on_pages": false,
-   "unreadable_pages": []
+   "unreadable_pages": [],
+   "supersedes": {
+    "file": "tanitim-site/ucret/2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf",
+    "sha256": "87d1002bdc03edb8078b22c2d85b6e4fe0a62effa823c0b5028edbea7832627e",
+    "diff": "2026-12-10: 4 sayfa kelime düzeyinde karşılaştırıldı; tek fark sayfa 3 PVC DOĞRAMA MONTAJCISI -3 14500 -> 14000 TL. Diğer gözlemler yeni PDF için de geçerlidir."
+   }
   },
   "guz": {
    "file": "2026 GÜZELLİK FİYAT LİSTESİ (1) (1).pdf",
@@ -1647,7 +1653,7 @@
    "cells": [
     {
      "label": "Fiyat",
-     "amount_try": 14500,
+     "amount_try": 14000,
      "n": 1
     }
    ],

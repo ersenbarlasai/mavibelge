@@ -41,10 +41,10 @@
 | PDF | sayfa | kayıt sayısı |
 |---|---|---|
 | 2026 GÜZELLİK FİYAT LİSTESİ (1) (1).pdf | 2 | 7 |
-| 2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf | 1 | 32 |
-| 2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf | 2 | 21 |
-| 2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf | 3 | 30 |
-| 2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf | 4 | 13 |
+| 2026-yeni-meslekli-ucret-tarifesi-20261210.pdf | 1 | 32 |
+| 2026-yeni-meslekli-ucret-tarifesi-20261210.pdf | 2 | 21 |
+| 2026-yeni-meslekli-ucret-tarifesi-20261210.pdf | 3 | 30 |
+| 2026-yeni-meslekli-ucret-tarifesi-20261210.pdf | 4 | 13 |
 
 
 - Güzellik PDF'i 2 sayfadır: sayfa 1 tanıtım/duyuru sayfasıdır (fiyat yok; yalnız "1500 ₺ MYK belge ücreti" notu), 7 ücret kaydının tamamı sayfa 2'dedir.
@@ -57,7 +57,7 @@
 - Metin katmanı çapraz kontrolünün bağımlılığı poppler `pdftotext`tir (`tools/fees/verify-pdf-text-layer.js`; ikili `MB_PDFTOTEXT` ile verilebilir). Bulunamazsa araç "EKSİK BAĞIMLILIK" yazar ve 3 ile çıkar; `run-all-gates.sh` bunu BAŞARISIZ sayar (sessiz geçiş yok).
 - Okunabilirlik: her gözlem `legibility` (`readable`/`unreadable`) taşır; okunamayan gözlemde fiyat/birim/ad/seviye yazılamaz ve kayıt `UNREADABLE` olur (öncelik MISMATCH > UNREADABLE > DECISION_REQUIRED > VERIFIED). Bu turda 103 gözlemin tamamı `readable`.
 - Ad benzerliğiyle eşleme yoktur: her PDF gözlemi manifest kaydına açık indeksle bağlıdır; eksik/fazla/çift kayıt üreticiyi durdurur (fail-closed).
-- Kaynak PDF SHA-256: Yeni Meslekler `87d1002bdc03edb8078b22c2d85b6e4fe0a62effa823c0b5028edbea7832627e`, Güzellik `e91fa707de42fb532230218b06cb33b5ebff1c578172e0111f3f3e9453b33e44`. Değişirse üretici durur.
+- Kaynak PDF SHA-256: Yeni Meslekler `35953e8fc66f9eb710ca495a1a7927e5bd775795ea0a1eeb5a0ed46caee209c0`, Güzellik `e91fa707de42fb532230218b06cb33b5ebff1c578172e0111f3f3e9453b33e44`. Değişirse üretici durur.
 
 ## 5. Kayıt bazlı fark ve açıklama listesi
 
