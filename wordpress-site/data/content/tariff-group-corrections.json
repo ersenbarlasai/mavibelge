@@ -1,0 +1,537 @@
+{
+  "schema_version": "1.0.0",
+  "record_type": "tariff_group_corrections",
+  "correction_version": "2026-12-09.1",
+  "decided_on": "2026-12-09",
+  "basis": "Müşteri talimatı (2026-12-09): \"MESLEK GRUPLARI YANLIŞ. FİYAT BİLGİSİNDEKİ GRUPLARA GÖRE YAPILACAK. İŞ MAKİNESİNDE LİMAN MESLEKLERİ, ENERJİDE ELEKTRİK MESLEKLERİ MEVCUT.\" Web sitesindeki meslek grubu, ücret tarifesindeki grup başlığıdır (MYK'nın resmî sektör sınıflandırması DEĞİLDİR). Kanıt: tools/fees/pdf-observations.json (2026 Yeni Meslekler Ücret Tarifesi sayfa görüntülerinden elle transkripsiyon; her satır açık gözlem indeksiyle). Ücret source_key değerleri değişmez: anahtarın sektör parçası ilk aktarımdaki kimliktir, grup değildir. Ad, seviye, fiyat, fiyat seçeneği, MYK kodu ve KDV/basım kuralı bu düzeltmeyle değişmez. MERMER & MADEN birleşik tarife grubu mevcut Maden/Mermer ayrımıyla korunur (kurum kararı açık).",
+  "evidence": {
+    "file": "wordpress-site/tools/fees/pdf-observations.json",
+    "pdf_file": "2026 YENİ MESLEKLİ ÜCRET TARİFESİ.pdf",
+    "pdf_sha256": "87d1002bdc03edb8078b22c2d85b6e4fe0a62effa823c0b5028edbea7832627e"
+  },
+  "added_sectors": [
+    {
+      "slug": "elektrik",
+      "name": "Elektrik",
+      "description": "Elektrik pano montajı, elektrik tesisatı, elektro-mekanik montaj ve işletme elektrik bakımı meslekleri.",
+      "icon": "bolt",
+      "image": "assets/images/content/real-elektrik-1.png",
+      "pdf_group": "ELEKTRİK GRUBU"
+    }
+  ],
+  "sector_field_changes": [
+    {
+      "slug": "makine",
+      "field": "description",
+      "from": "Makine bakım, montaj, kesim ve CNC/NC tezgâh meslekleri.",
+      "to": "Makine bakım ve montaj, NC/CNC tezgâh, tornacılık, frezecilik ve tel makineleri meslekleri."
+    },
+    {
+      "slug": "metal",
+      "field": "description",
+      "from": "Metal kesim ve levha işleme meslekleri.",
+      "to": "Kaynakçılık, endüstriyel boru montajı, metal kesim, levha işleme, kumlama ve yüzey kaplama meslekleri."
+    },
+    {
+      "slug": "lojistik",
+      "field": "description",
+      "from": "İşaretçilik, taşımacılık, terminal planlama ve sevkiyat meslekleri.",
+      "to": "Köprülü vinç, endüstriyel taşımacılık, işaretçilik ile liman ve terminal operasyonu ve operatörlüğü meslekleri."
+    },
+    {
+      "slug": "is-makineleri",
+      "field": "description",
+      "from": "Vinç, forklift, istif ve saha makineleri operatörlüğü meslekleri.",
+      "to": "Kule vinç, mobil vinç, ekskavatör, kazıcı yükleyici ile beton santral, transmikser ve pompa operatörlüğü meslekleri."
+    },
+    {
+      "slug": "enerji",
+      "field": "description",
+      "from": "Elektrik pano, tesisat, elektro-mekanik montaj ve işletme bakım meslekleri.",
+      "to": "Sıcak su kazanı, kızgın yağ ve buhar kazanı operatörlüğü meslekleri."
+    },
+    {
+      "slug": "enerji",
+      "field": "icon",
+      "from": "bolt",
+      "to": "flame"
+    },
+    {
+      "slug": "enerji",
+      "field": "image",
+      "from": "assets/images/content/real-elektrik-1.png",
+      "to": ""
+    }
+  ],
+  "fee_group_changes": [
+    {
+      "source_key": "fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci",
+      "source_index": 24,
+      "profession_name": "Mobil Vinç Operatörü (MHC, Sahil ve Gemi Vinci)",
+      "level": 3,
+      "qualification_code": "12UY0061-3/04",
+      "from": "is-makineleri",
+      "to": "lojistik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 1,
+        "group": "ULAŞTIRMA&LOJİSTİK GRUBU",
+        "observation_index": 24,
+        "observed_name": "MOBİL VİNÇ OPERATÖRÜ (MHC, SAHİL VE GEMİ VİNCİ)"
+      }
+    },
+    {
+      "source_key": "fee:is-makineleri:3:liman-rtg-operatoru",
+      "source_index": 25,
+      "profession_name": "Liman RTG Operatörü",
+      "level": 3,
+      "qualification_code": "17UY0268-3",
+      "from": "is-makineleri",
+      "to": "lojistik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 1,
+        "group": "ULAŞTIRMA&LOJİSTİK GRUBU",
+        "observation_index": 25,
+        "observed_name": "LİMAN RTG OPERATÖRÜ"
+      }
+    },
+    {
+      "source_key": "fee:is-makineleri:3:liman-forklift-operatoru",
+      "source_index": 26,
+      "profession_name": "Liman Forklift Operatörü",
+      "level": 3,
+      "qualification_code": "12UY0088-3/04",
+      "from": "is-makineleri",
+      "to": "lojistik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 1,
+        "group": "ULAŞTIRMA&LOJİSTİK GRUBU",
+        "observation_index": 26,
+        "observed_name": "LİMAN FORKLİFT OPERATÖRÜ"
+      }
+    },
+    {
+      "source_key": "fee:is-makineleri:3:liman-saha-istif-makineleri-operatoru-crs-ve-ecs",
+      "source_index": 29,
+      "profession_name": "Liman Saha İstif Makineleri Operatörü (CRS ve ECS)",
+      "level": 3,
+      "qualification_code": "12UY0064-3",
+      "from": "is-makineleri",
+      "to": "lojistik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 1,
+        "group": "ULAŞTIRMA&LOJİSTİK GRUBU",
+        "observation_index": 29,
+        "observed_name": "LİMAN SAHA İSTİF MAKİNELERİ OPERATÖRÜ (CRS VE ECS)"
+      }
+    },
+    {
+      "source_key": "fee:is-makineleri:3:liman-ssg-operatoru",
+      "source_index": 30,
+      "profession_name": "Liman SSG Operatörü",
+      "level": 3,
+      "qualification_code": "17UY0269-3",
+      "from": "is-makineleri",
+      "to": "lojistik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 1,
+        "group": "ULAŞTIRMA&LOJİSTİK GRUBU",
+        "observation_index": 30,
+        "observed_name": "LİMAN SSG OPERATÖRÜ"
+      }
+    },
+    {
+      "source_key": "fee:is-makineleri:3:terminal-cekici-operatoru",
+      "source_index": 31,
+      "profession_name": "Terminal Çekici Operatörü",
+      "level": 3,
+      "qualification_code": "15UY0221-3",
+      "from": "is-makineleri",
+      "to": "lojistik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 1,
+        "group": "ULAŞTIRMA&LOJİSTİK GRUBU",
+        "observation_index": 31,
+        "observed_name": "TERMİNAL ÇEKİCİ OPERATÖRÜ"
+      }
+    },
+    {
+      "source_key": "fee:enerji:5:isletme-elektrik-bakimcisi",
+      "source_index": 49,
+      "profession_name": "İşletme Elektrik Bakımcısı",
+      "level": 5,
+      "qualification_code": "13UY0121-5",
+      "from": "enerji",
+      "to": "elektrik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 2,
+        "group": "ELEKTRİK GRUBU",
+        "observation_index": 49,
+        "observed_name": "İŞLETME ELEKTRİK BAKIMCISI"
+      }
+    },
+    {
+      "source_key": "fee:enerji:3:elektrik-pano-montajcisi",
+      "source_index": 50,
+      "profession_name": "Elektrik Pano Montajcısı",
+      "level": 3,
+      "qualification_code": "12UY0075-3",
+      "from": "enerji",
+      "to": "elektrik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 2,
+        "group": "ELEKTRİK GRUBU",
+        "observation_index": 50,
+        "observed_name": "ELEKTRİK PANO MONTAJCISI"
+      }
+    },
+    {
+      "source_key": "fee:enerji:3:elektrik-tesisatcisi",
+      "source_index": 51,
+      "profession_name": "Elektrik Tesisatçısı",
+      "level": 3,
+      "qualification_code": "15UY0241-3",
+      "from": "enerji",
+      "to": "elektrik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 2,
+        "group": "ELEKTRİK GRUBU",
+        "observation_index": 51,
+        "observed_name": "ELEKTRİK TESİSATÇISI"
+      }
+    },
+    {
+      "source_key": "fee:enerji:4:elektrik-tesisatcisi",
+      "source_index": 52,
+      "profession_name": "Elektrik Tesisatçısı",
+      "level": 4,
+      "qualification_code": "15UY0241-4",
+      "from": "enerji",
+      "to": "elektrik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 2,
+        "group": "ELEKTRİK GRUBU",
+        "observation_index": 52,
+        "observed_name": "ELEKTRİK TESİSATÇISI"
+      }
+    },
+    {
+      "source_key": "fee:enerji:3:elektro-mekanik-montaj-iscisi",
+      "source_index": 53,
+      "profession_name": "Elektro-Mekanik Montaj İşçisi",
+      "level": 3,
+      "qualification_code": "15UY0206-3",
+      "from": "enerji",
+      "to": "elektrik",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 2,
+        "group": "ELEKTRİK GRUBU",
+        "observation_index": 53,
+        "observed_name": "ELEKTRO-MEKANİK MONTAJ İŞÇİSİ"
+      }
+    },
+    {
+      "source_key": "fee:makine:3:metal-kesimci",
+      "source_index": 65,
+      "profession_name": "Metal Kesimci",
+      "level": 3,
+      "qualification_code": "12UY0083-3/02",
+      "from": "makine",
+      "to": "metal",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 3,
+        "group": "METAL GRUBU",
+        "observation_index": 65,
+        "observed_name": "METAL KESİMCİ"
+      }
+    },
+    {
+      "source_key": "fee:makine:4:metal-kesim-operatoru",
+      "source_index": 66,
+      "profession_name": "Metal Kesim Operatörü",
+      "level": 4,
+      "qualification_code": "12UY0084-4/02",
+      "from": "makine",
+      "to": "metal",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 3,
+        "group": "METAL GRUBU",
+        "observation_index": 66,
+        "observed_name": "METAL KESİM OPERATÖRÜ"
+      }
+    },
+    {
+      "source_key": "fee:makine:3:metal-levha-isleme-tezg-h-iscisi",
+      "source_index": 67,
+      "profession_name": "Metal Levha İşleme Tezgâh İşçisi",
+      "level": 3,
+      "qualification_code": "12UY0086-3/02",
+      "from": "makine",
+      "to": "metal",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 3,
+        "group": "METAL GRUBU",
+        "observation_index": 67,
+        "observed_name": "METAL LEVHA TEZGÂH İŞÇİSİ"
+      }
+    },
+    {
+      "source_key": "fee:makine:4:metal-levha-isleme-tezg-h-operatoru",
+      "source_index": 68,
+      "profession_name": "Metal Levha İşleme Tezgâh Operatörü",
+      "level": 4,
+      "qualification_code": "12UY0087-4/02",
+      "from": "makine",
+      "to": "metal",
+      "evidence": {
+        "pdf": "yeni",
+        "page": 3,
+        "group": "METAL GRUBU",
+        "observation_index": 68,
+        "observed_name": "METAL LEVHA İŞL. TEZGÂH OP."
+      }
+    }
+  ],
+  "qualification_group_changes": [
+    {
+      "source_key": "qualification:12UY0083-3/02",
+      "code": "12UY0083-3/02",
+      "name": "Metal Kesimci",
+      "level": 3,
+      "from": [
+        "makine"
+      ],
+      "to": [
+        "metal"
+      ],
+      "fee_source_keys": [
+        "fee:makine:3:metal-kesimci"
+      ]
+    },
+    {
+      "source_key": "qualification:12UY0084-4/02",
+      "code": "12UY0084-4/02",
+      "name": "Metal Kesim Operatörü",
+      "level": 4,
+      "from": [
+        "makine"
+      ],
+      "to": [
+        "metal"
+      ],
+      "fee_source_keys": [
+        "fee:makine:4:metal-kesim-operatoru"
+      ]
+    },
+    {
+      "source_key": "qualification:12UY0086-3/02",
+      "code": "12UY0086-3/02",
+      "name": "Metal Levha İşleme Tezgâh İşçisi",
+      "level": 3,
+      "from": [
+        "makine"
+      ],
+      "to": [
+        "metal"
+      ],
+      "fee_source_keys": [
+        "fee:makine:3:metal-levha-isleme-tezg-h-iscisi"
+      ]
+    },
+    {
+      "source_key": "qualification:12UY0087-4/02",
+      "code": "12UY0087-4/02",
+      "name": "Metal Levha İşleme Tezgâh Operatörü",
+      "level": 4,
+      "from": [
+        "makine"
+      ],
+      "to": [
+        "metal"
+      ],
+      "fee_source_keys": [
+        "fee:makine:4:metal-levha-isleme-tezg-h-operatoru"
+      ]
+    },
+    {
+      "source_key": "qualification:12UY0061-3/04",
+      "code": "12UY0061-3/04",
+      "name": "Mobil Vinç Operatörü",
+      "level": 3,
+      "from": [
+        "is-makineleri"
+      ],
+      "to": [
+        "is-makineleri",
+        "lojistik"
+      ],
+      "fee_source_keys": [
+        "fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci",
+        "fee:is-makineleri:3:mobil-vinc-operatoru-is-makineleri-grubu"
+      ]
+    },
+    {
+      "source_key": "qualification:12UY0088-3/04",
+      "code": "12UY0088-3/04",
+      "name": "Liman Forklift Operatörü",
+      "level": 3,
+      "from": [
+        "is-makineleri"
+      ],
+      "to": [
+        "lojistik"
+      ],
+      "fee_source_keys": [
+        "fee:is-makineleri:3:liman-forklift-operatoru"
+      ]
+    },
+    {
+      "source_key": "qualification:17UY0268-3",
+      "code": "17UY0268-3",
+      "name": "Liman RTG Operatörü",
+      "level": 3,
+      "from": [
+        "is-makineleri"
+      ],
+      "to": [
+        "lojistik"
+      ],
+      "fee_source_keys": [
+        "fee:is-makineleri:3:liman-rtg-operatoru"
+      ]
+    },
+    {
+      "source_key": "qualification:12UY0064-3",
+      "code": "12UY0064-3",
+      "name": "Liman Saha İstif Makineleri Operatörü",
+      "level": 3,
+      "from": [
+        "is-makineleri"
+      ],
+      "to": [
+        "lojistik"
+      ],
+      "fee_source_keys": [
+        "fee:is-makineleri:3:liman-saha-istif-makineleri-operatoru-crs-ve-ecs"
+      ]
+    },
+    {
+      "source_key": "qualification:17UY0269-3",
+      "code": "17UY0269-3",
+      "name": "Liman SSG Operatörü",
+      "level": 3,
+      "from": [
+        "is-makineleri"
+      ],
+      "to": [
+        "lojistik"
+      ],
+      "fee_source_keys": [
+        "fee:is-makineleri:3:liman-ssg-operatoru"
+      ]
+    },
+    {
+      "source_key": "qualification:15UY0221-3",
+      "code": "15UY0221-3",
+      "name": "Terminal Çekici Operatörü",
+      "level": 3,
+      "from": [
+        "is-makineleri"
+      ],
+      "to": [
+        "lojistik"
+      ],
+      "fee_source_keys": [
+        "fee:is-makineleri:3:terminal-cekici-operatoru"
+      ]
+    },
+    {
+      "source_key": "qualification:12UY0075-3",
+      "code": "12UY0075-3",
+      "name": "Elektrik Pano Montajcısı",
+      "level": 3,
+      "from": [
+        "enerji"
+      ],
+      "to": [
+        "elektrik"
+      ],
+      "fee_source_keys": [
+        "fee:enerji:3:elektrik-pano-montajcisi"
+      ]
+    },
+    {
+      "source_key": "qualification:15UY0241-3",
+      "code": "15UY0241-3",
+      "name": "Elektrik Tesisatçısı",
+      "level": 3,
+      "from": [
+        "enerji"
+      ],
+      "to": [
+        "elektrik"
+      ],
+      "fee_source_keys": [
+        "fee:enerji:3:elektrik-tesisatcisi"
+      ]
+    },
+    {
+      "source_key": "qualification:15UY0241-4",
+      "code": "15UY0241-4",
+      "name": "Elektrik Tesisatçısı",
+      "level": 4,
+      "from": [
+        "enerji"
+      ],
+      "to": [
+        "elektrik"
+      ],
+      "fee_source_keys": [
+        "fee:enerji:4:elektrik-tesisatcisi"
+      ]
+    },
+    {
+      "source_key": "qualification:15UY0206-3",
+      "code": "15UY0206-3",
+      "name": "Elektro-Mekanik Montaj İşçisi",
+      "level": 3,
+      "from": [
+        "enerji"
+      ],
+      "to": [
+        "elektrik"
+      ],
+      "fee_source_keys": [
+        "fee:enerji:3:elektro-mekanik-montaj-iscisi"
+      ]
+    },
+    {
+      "source_key": "qualification:13UY0121-5",
+      "code": "13UY0121-5",
+      "name": "İşletme Elektrik Bakımcısı",
+      "level": 5,
+      "from": [
+        "enerji"
+      ],
+      "to": [
+        "elektrik"
+      ],
+      "fee_source_keys": [
+        "fee:enerji:5:isletme-elektrik-bakimcisi"
+      ]
+    }
+  ]
+}

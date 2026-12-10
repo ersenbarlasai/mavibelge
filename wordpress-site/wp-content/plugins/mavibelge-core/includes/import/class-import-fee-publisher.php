@@ -68,6 +68,7 @@ class MaviBelge_Core_Import_Fee_Publisher {
 	const PUBLICATION_NOTES = array(
 		'vat_rule_institution_decision'         => 'KDV/basım: %20 KDV dahil, 1.500 TL belge basım ücreti hariç (kurum kararı)',
 		'unlinked_listed_without_qualification' => 'Bağlantısız listelenir (MYK kodu kararı açık; detay bağlantısı üretilmez)',
+		'approval_carried_over_group_correction' => 'Onay, yalnız meslek grubu (tarife grubu) düzeltildiği kanıtlanarak taşındı (2026-12-09)',
 	);
 
 	/** Görünürlük ön kontrolü engel kodu => Türkçe etiket (MaviBelge_Core_Catalog_Service::fee_publication_blocker()). */

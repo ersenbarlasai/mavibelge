@@ -19,6 +19,7 @@ const { parseMykCode } = require('./myk-code');
 const { slugify } = require('./slug');
 const { EXPECTED } = require('./expected-counts');
 const { buildSectorNotes, buildQualificationNotes } = require('./manifest-notes');
+const corrLib = require('./tariff-group-corrections');
 
 function loadSchema(schemaDir, fileName) {
 	return JSON.parse(fs.readFileSync(path.join(schemaDir, fileName), 'utf8'));
@@ -57,6 +58,7 @@ function loadAllSchemas(schemaDir) {
 const ENVELOPE_CONTRACTS = {
 	'content/sectors.manifest.json': {
 		recordType: 'sector',
+		schemaVersion: '2.0.0',
 		listKey: 'records',
 		topLevelKeys: ['schema_version', 'record_type', 'count', 'source', 'notes', 'records'],
 		hasSource: true,
@@ -64,6 +66,7 @@ const ENVELOPE_CONTRACTS = {
 	},
 	'content/qualifications.manifest.json': {
 		recordType: 'qualification',
+		schemaVersion: '3.0.0',
 		listKey: 'records',
 		topLevelKeys: ['schema_version', 'record_type', 'count', 'source', 'notes', 'records'],
 		hasSource: true,
@@ -71,6 +74,7 @@ const ENVELOPE_CONTRACTS = {
 	},
 	'content/fees.manifest.json': {
 		recordType: 'fee',
+		schemaVersion: '2.0.0',
 		listKey: 'records',
 		topLevelKeys: ['schema_version', 'record_type', 'count', 'counts', 'source', 'records'],
 		hasSource: true,
@@ -78,6 +82,7 @@ const ENVELOPE_CONTRACTS = {
 	},
 	'mapping/mapping.manifest.json': {
 		recordType: 'mapping',
+		schemaVersion: '2.0.0',
 		listKey: 'rows',
 		topLevelKeys: ['schema_version', 'record_type', 'count', 'rows'],
 		hasSource: false,
@@ -85,6 +90,7 @@ const ENVELOPE_CONTRACTS = {
 	},
 	'mapping/unmatched-fees.manifest.json': {
 		recordType: 'unmatched_fee',
+		schemaVersion: '2.0.0',
 		listKey: 'records',
 		topLevelKeys: ['schema_version', 'record_type', 'count', 'records'],
 		hasSource: false,
@@ -177,6 +183,9 @@ function checkEnvelope(relPath, fileValue, envelopeSchema, errors) {
 		}
 	});
 
+	if (fileValue.schema_version !== contract.schemaVersion) {
+		errors.push(relPath + ': schema_version ("' + fileValue.schema_version + '") bu dosya için beklenen ("' + contract.schemaVersion + '") değil.');
+	}
 	if (fileValue.record_type !== contract.recordType) {
 		errors.push(relPath + ': record_type ("' + fileValue.record_type + '") bu dosya için beklenen ("' + contract.recordType + '") değil.');
 	}
@@ -289,6 +298,18 @@ function validateSourcesShape(sources, errors) {
 			ok = false;
 		}
 	});
+	// 2026-12-09 — meslek grubu düzeltme katmanı da kaynağın parçasıdır (kayıtlar "dondurulmuş kaynak + katman" ile karşılaştırılır).
+	const corr = sources.corrections;
+	if (!isPlainObjectForValidation(corr) || !isPlainObjectForValidation(corr.data) || corr.repoRelativePath !== corrLib.CORRECTIONS_REL_PATH ||
+		'string' !== typeof corr.sha256 || !/^[0-9a-f]{64}$/.test(corr.sha256)) {
+		errors.push('sources.corrections: {data: obje, repoRelativePath: "' + corrLib.CORRECTIONS_REL_PATH + '", sha256: 64-hex} olmalı.');
+		return false;
+	}
+	if (ok) {
+		corrLib.validateCorrections(corr.data, sources).forEach(function (e) {
+			errors.push('sources.corrections: ' + e);
+		});
+	}
 	return ok;
 }
 
@@ -403,6 +424,9 @@ function validateManifestSet(input, schemaDir) {
 	// karşılaştırmaları atlıyoruz — yüzlerce ikincil hata veya kontrolsüz
 	// `TypeError` üretmek yerine.
 	const sourcesUsable = validateSourcesShape(sources, errors);
+	// Kaynak yoksa düzeltme de bilinmez: kayıt-içi formüller düzeltmesiz (en katı) biçimde denetlenir.
+	const corr = corrLib.index(sourcesUsable ? sources.corrections.data : corrLib.emptyCorrections());
+	const sourceSectorCount = sourcesUsable ? sources.sectors.data.length : null;
 
 	// §6 — zarf `source` alanı doğrudan gerçek çıkarım meta verisiyle
 	// karşılaştırılıyor (kayıt dizileri üzerinden DOLAYLI değil).
@@ -438,18 +462,35 @@ function validateManifestSet(input, schemaDir) {
 		if ('sector:' + r.slug !== r.source_key) {
 			errors.push('sectors[' + r.source_index + ']: source_key ("' + r.source_key + '") "sector:" + slug formülüyle ("sector:' + r.slug + '") uyuşmuyor.');
 		}
-		checkRecordSourceMeta('sectors[' + r.source_index + ']', r.source, null, sectorFile.source, errors);
-		if (sourcesUsable) {
+		const isAdded = sourcesUsable && r.source_index >= sourceSectorCount;
+		if (!isAdded) {
+			checkRecordSourceMeta('sectors[' + r.source_index + ']', r.source, null, sectorFile.source, errors);
+		}
+		if (sourcesUsable && isAdded) {
+			// Düzeltme katmanının eklediği grup: alanlar katmandaki tanımla, source katman dosyasıyla birebir.
+			const added = corr.addedSectors[r.source_index - sourceSectorCount];
+			if (!added) {
+				errors.push('sectors[' + r.source_index + ']: kaynakta ve düzeltme katmanında karşılığı yok.');
+				return;
+			}
+			['slug', 'name', 'description', 'icon', 'image'].forEach(function (k) {
+				if (added[k] !== r[k]) { errors.push('sectors[' + r.source_index + ']: ' + k + ' düzeltme katmanıyla uyuşmuyor.'); }
+			});
+			checkRecordSourceMeta('sectors[' + r.source_index + ']', r.source, null, sectorFile.source, errors);
+		} else if (sourcesUsable) {
 			const src = sources.sectors.data[r.source_index];
 			if (!src) {
 				errors.push('sectors[' + r.source_index + ']: kaynakta karşılık gelen satır yok (source_index geçersiz).');
 				return;
 			}
+			// Beklenen = dondurulmuş kaynak + düzeltme katmanındaki açık alan değişiklikleri (başka hiçbir fark kabul edilmez).
+			const ov = corr.sectorFields[src.slug] || {};
+			const want = function (field, srcField) { return Object.prototype.hasOwnProperty.call(ov, field) ? ov[field] : (src[srcField] || ''); };
 			if (src.slug !== r.slug) { errors.push('sectors[' + r.source_index + ']: slug kaynakla uyuşmuyor.'); }
-			if ((src.name || '') !== r.name) { errors.push('sectors[' + r.source_index + ']: name kaynakla uyuşmuyor.'); }
-			if ((src.desc || '') !== r.description) { errors.push('sectors[' + r.source_index + ']: description kaynağın desc alanıyla uyuşmuyor.'); }
-			if ((src.icon || '') !== r.icon) { errors.push('sectors[' + r.source_index + ']: icon kaynakla uyuşmuyor.'); }
-			if ((src.image || '') !== r.image) { errors.push('sectors[' + r.source_index + ']: image kaynakla uyuşmuyor.'); }
+			if (want('name', 'name') !== r.name) { errors.push('sectors[' + r.source_index + ']: name kaynakla uyuşmuyor (dondurulmuş kaynak + düzeltme katmanı).'); }
+			if (want('description', 'desc') !== r.description) { errors.push('sectors[' + r.source_index + ']: description kaynakla uyuşmuyor (dondurulmuş kaynak + düzeltme katmanı).'); }
+			if (want('icon', 'icon') !== r.icon) { errors.push('sectors[' + r.source_index + ']: icon kaynakla uyuşmuyor (dondurulmuş kaynak + düzeltme katmanı).'); }
+			if (want('image', 'image') !== r.image) { errors.push('sectors[' + r.source_index + ']: image kaynakla uyuşmuyor (dondurulmuş kaynak + düzeltme katmanı).'); }
 			checkRecordSourceMeta('sectors[' + r.source_index + ']', r.source, sources.sectors, null, errors);
 		}
 	});
@@ -462,14 +503,14 @@ function validateManifestSet(input, schemaDir) {
 	if (sectorFile.records.length !== EXPECTED.sectors) {
 		errors.push('sectors: kayıt sayısı (' + sectorFile.records.length + ') doğrulanmış sabit sayıyla (' + EXPECTED.sectors + ') uyuşmuyor.');
 	}
-	if (sourcesUsable && sectorFile.records.length !== sources.sectors.data.length) {
+	if (sourcesUsable && sectorFile.records.length !== sources.sectors.data.length + corr.addedSectors.length) {
 		errors.push('sectors: kayıt sayısı (' + sectorFile.records.length + ') kaynak satır sayısıyla (' + sources.sectors.data.length + ') uyuşmuyor — kaynakta karşılığı olmayan bir manifest kaydı VEYA manifestte hiç görünmeyen bir kaynak satırı olabilir.');
 	}
 	// §6 — sektör "notes" alanı, kayıt listesinden BAĞIMSIZ yeniden
 	// türetilip birebir karşılaştırılıyor (yalnız `build-manifest.js`'in
 	// AYNI paylaşılan `buildSectorNotes()` fonksiyonu — iki ayrı elle
 	// yazılmış metin kopyası yok).
-	const expectedSectorNotes = buildSectorNotes(sectorBySlug);
+	const expectedSectorNotes = buildSectorNotes(sectorBySlug).concat(sourcesUsable ? [corrLib.correctionNote(sources.corrections)] : []);
 	if (!deepEqual(expectedSectorNotes, sectorFile.notes)) {
 		errors.push('sectors.notes: yeniden türetilen beklenen değerle uyuşmuyor (keyfi eklenmiş/silinmiş/değiştirilmiş olabilir).');
 	}
@@ -487,8 +528,18 @@ function validateManifestSet(input, schemaDir) {
 		if ('qualification:' + r.code !== r.source_key) {
 			errors.push('qualifications[' + r.source_index + ']: source_key ("' + r.source_key + '") "qualification:" + code formülüyle uyuşmuyor.');
 		}
-		if (!Object.prototype.hasOwnProperty.call(sectorSlugSet, r.sector_slug)) {
-			errors.push('qualifications[' + r.source_index + ']: sector_slug ("' + r.sector_slug + '") gerçek sektör manifestinde yok.');
+		if (!Array.isArray(r.sector_slugs) || 0 === r.sector_slugs.length) {
+			errors.push('qualifications[' + r.source_index + ']: sector_slugs boş olmayan bir liste olmalı.');
+		} else {
+			r.sector_slugs.forEach(function (g) {
+				if (!Object.prototype.hasOwnProperty.call(sectorSlugSet, g)) {
+					errors.push('qualifications[' + r.source_index + ']: sector_slugs içindeki grup ("' + g + '") gerçek sektör manifestinde yok.');
+				}
+			});
+			const sortedUniq = Array.from(new Set(r.sector_slugs)).sort();
+			if (!deepEqual(sortedUniq, r.sector_slugs)) {
+				errors.push('qualifications[' + r.source_index + ']: sector_slugs sıralı ve tekrarsız olmalı.');
+			}
 		}
 		if ('active' !== r.planned_record_status) {
 			errors.push('qualifications[' + r.source_index + ']: planned_record_status builder\'ın bağlayıcı sabit değeri ("active") ile uyuşmuyor.');
@@ -529,7 +580,9 @@ function validateManifestSet(input, schemaDir) {
 			if (src.code !== r.code) { errors.push('qualifications[' + r.source_index + ']: code kaynakla uyuşmuyor.'); }
 			if ((src.name || '') !== r.name) { errors.push('qualifications[' + r.source_index + ']: name kaynakla uyuşmuyor.'); }
 			if (src.level !== r.level) { errors.push('qualifications[' + r.source_index + ']: level kaynakla uyuşmuyor.'); }
-			if (src.sector !== r.sector_slug) { errors.push('qualifications[' + r.source_index + ']: sector_slug kaynakla uyuşmuyor.'); }
+			const qc = corr.qualTo[r.source_key];
+			const expectedGroups = qc ? qc.to : [src.sector];
+			if (!deepEqual(expectedGroups, r.sector_slugs)) { errors.push('qualifications[' + r.source_index + ']: sector_slugs kaynak+düzeltme ile (' + expectedGroups.join(',') + ') uyuşmuyor.'); }
 			checkRecordSourceMeta('qualifications[' + r.source_index + ']', r.source, sources.qualifications, null, errors);
 		}
 	});
@@ -545,7 +598,7 @@ function validateManifestSet(input, schemaDir) {
 	if (sourcesUsable && qualificationFile.records.length !== sources.qualifications.data.length) {
 		errors.push('qualifications: kayıt sayısı (' + qualificationFile.records.length + ') kaynak satır sayısıyla (' + sources.qualifications.data.length + ') uyuşmuyor.');
 	}
-	const expectedQualificationNotes = buildQualificationNotes(qualificationFormatGapCount);
+	const expectedQualificationNotes = buildQualificationNotes(qualificationFormatGapCount).concat(sourcesUsable ? [corrLib.correctionNote(sources.corrections)] : []);
 	if (!deepEqual(expectedQualificationNotes, qualificationFile.notes)) {
 		errors.push('qualifications.notes: yeniden türetilen beklenen değerle uyuşmuyor (keyfi eklenmiş/silinmiş/değiştirilmiş olabilir).');
 	}
@@ -559,9 +612,17 @@ function validateManifestSet(input, schemaDir) {
 	let recomputedFeesWithCode = 0;
 	let recomputedFeesWithoutCode = 0;
 	let recomputedLinkedCount = 0;
+	const feeGroupsByQualification = {};
 
 	feeFile.records.forEach(function (fee) {
-		const expectedSourceKey = 'fee:' + fee.sector_slug + ':' + fee.level + ':' + slugify(fee.profession_name);
+		// Kimlik = ilk aktarım grubu + seviye + ad. Grup düzeltmesi kimliği DEĞİŞTİRMEZ: düzeltilmiş kayıtta anahtarın grup
+		// parçası katmandaki `from`, kaydın grubu `to` olmalı; düzeltilmemiş kayıtta ikisi aynıdır (eski katı formül).
+		const feeCorrection = corr.feeTo[fee.source_key];
+		const keyGroup = feeCorrection ? feeCorrection.from : fee.sector_slug;
+		if (feeCorrection && feeCorrection.to !== fee.sector_slug) {
+			errors.push('fees[' + fee.source_index + ']: grup (' + fee.sector_slug + ') düzeltme katmanındaki hedef grupla (' + feeCorrection.to + ') uyuşmuyor.');
+		}
+		const expectedSourceKey = 'fee:' + keyGroup + ':' + fee.level + ':' + slugify(fee.profession_name);
 		if (expectedSourceKey !== fee.source_key) {
 			errors.push('fees[' + fee.source_index + ']: source_key ("' + fee.source_key + '") kararlı formülle ("' + expectedSourceKey + '") uyuşmuyor.');
 		}
@@ -601,9 +662,10 @@ function validateManifestSet(input, schemaDir) {
 					if (target.level !== fee.level) {
 						errors.push('fees[' + fee.source_index + ']: ücret seviyesi (' + fee.level + ') bağlı yeterliliğin seviyesiyle (' + target.level + ') uyuşmuyor.');
 					}
-					if (target.sector_slug !== fee.sector_slug) {
-						errors.push('fees[' + fee.source_index + ']: ücret sektörü (' + fee.sector_slug + ') bağlı yeterliliğin sektörüyle (' + target.sector_slug + ') uyuşmuyor.');
+					if (!Array.isArray(target.sector_slugs) || target.sector_slugs.indexOf(fee.sector_slug) === -1) {
+						errors.push('fees[' + fee.source_index + ']: ücret sektörü/grubu (' + fee.sector_slug + ') bağlı yeterliliğin sektörleriyle (' + (Array.isArray(target.sector_slugs) ? target.sector_slugs.join(',') : '?') + ') uyuşmuyor.');
 					}
+					(feeGroupsByQualification[target.source_key] = feeGroupsByQualification[target.source_key] || []).push(fee.sector_slug);
 				}
 			}
 		}
@@ -648,7 +710,10 @@ function validateManifestSet(input, schemaDir) {
 			}
 			if ((src.name || '') !== fee.profession_name) { errors.push('fees[' + fee.source_index + ']: profession_name kaynakla uyuşmuyor.'); }
 			if (src.level !== fee.level) { errors.push('fees[' + fee.source_index + ']: level kaynakla uyuşmuyor.'); }
-			if (src.sector !== fee.sector_slug) { errors.push('fees[' + fee.source_index + ']: sector_slug kaynakla uyuşmuyor.'); }
+			const srcKey = 'fee:' + src.sector + ':' + src.level + ':' + slugify(src.name || '');
+			if (srcKey !== fee.source_key) { errors.push('fees[' + fee.source_index + ']: source_key dondurulmuş kaynaktan türetilen kimlikle uyuşmuyor.'); }
+			const expectedGroup = corr.feeTo[srcKey] ? corr.feeTo[srcKey].to : src.sector;
+			if (expectedGroup !== fee.sector_slug) { errors.push('fees[' + fee.source_index + ']: sector_slug kaynak+düzeltme ile (' + expectedGroup + ') uyuşmuyor.'); }
 			if ((src.qualificationCode || '') !== fee.qualification_code) { errors.push('fees[' + fee.source_index + ']: qualification_code kaynakla uyuşmuyor.'); }
 			if ((src.pricingType || '') !== fee.pricing_type) { errors.push('fees[' + fee.source_index + ']: pricing_type kaynakla uyuşmuyor.'); }
 			if ((true === src.vatIncluded) !== fee.vat_included) { errors.push('fees[' + fee.source_index + ']: vat_included kaynakla uyuşmuyor.'); }
@@ -671,6 +736,18 @@ function validateManifestSet(input, schemaDir) {
 					if (JSON.stringify(srcUnits) !== JSON.stringify(built.units)) { errors.push('fees[' + fee.source_index + '].price_options[' + i + ']: units kaynakla uyuşmuyor.'); }
 				});
 			}
+		}
+	});
+	// Yeterlilik grupları = bağlı ücretlerin gruplarının sıralı birleşimi (kayıt-içi; kaynak gerekmez). Ücreti olmayan
+	// yeterlilik bu kurala tabi değildir (grubu kaynaktan/katmandan gelir).
+	qualificationFile.records.forEach(function (q) {
+		const linked = feeGroupsByQualification[q.source_key];
+		if (!linked || !Array.isArray(q.sector_slugs)) {
+			return;
+		}
+		const union = Array.from(new Set(linked)).sort();
+		if (!deepEqual(union, q.sector_slugs)) {
+			errors.push('qualifications[' + q.source_index + ']: sector_slugs (' + q.sector_slugs.join(',') + ') bağlı ücretlerin gruplarıyla (' + union.join(',') + ') uyuşmuyor.');
 		}
 	});
 	checkUnique(feeFile.records.map(function (r) { return r.source_index; }), 'fees.source_index', errors);
@@ -729,7 +806,9 @@ function validateManifestSet(input, schemaDir) {
 	qualificationFile.records.forEach(function (r) {
 		expectedMappingRows.push({
 			type: 'qualification', source_index: r.source_index, source_key: r.source_key,
-			natural_key: r.code, resolution: 'mapped', target_source_key: 'sector:' + r.sector_slug, validation_status: 'valid',
+			natural_key: r.code, resolution: 'mapped',
+			target_source_key: Array.isArray(r.sector_slugs) ? r.sector_slugs.map(function (g) { return 'sector:' + g; }).join('|') : null,
+			validation_status: 'valid',
 		});
 	});
 	feeFile.records.forEach(function (r) {

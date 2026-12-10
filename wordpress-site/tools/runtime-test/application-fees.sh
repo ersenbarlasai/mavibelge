@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Faz 16 — online başvuru meslek seçenekleri ücret kayıtlarından: GERÇEK katalog (14/83/103) silinebilir mbfx_ fixture DB'de,
+# Faz 16 — online başvuru meslek seçenekleri ücret kayıtlarından: GERÇEK katalog (15/83/103; 2026-12-09 tarife grupları) silinebilir mbfx_ fixture DB'de,
 # 103 ücret yayında + aktif (canlıdaki kullanıcı yayını gibi); liste/ön seçim/dışlama/önbellek/gün sınırı/dönem/503 kayıt/gönderim
 # yeniden doğrulaması/sahte kimlik/e-posta içeriği (test mailer'ı) + gerçek Chrome. Form yalnız bu klonda SENTETİK ayarla açılır.
 # Parola OKUMAZ. Konteyner/volume SİLMEZ. Ana wp_ DB/dosya/uploads farkı 0 olmalıdır.

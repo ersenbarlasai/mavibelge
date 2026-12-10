@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0.0",
   "record_type": "mapping",
-  "count": 200,
+  "count": 201,
   "rows": [
     {
       "type": "sector",
@@ -130,6 +130,15 @@
       "validation_status": "valid"
     },
     {
+      "type": "sector",
+      "source_index": 14,
+      "source_key": "sector:elektrik",
+      "natural_key": "elektrik",
+      "resolution": "mapped",
+      "target_source_key": null,
+      "validation_status": "valid"
+    },
+    {
       "type": "qualification",
       "source_index": 0,
       "source_key": "qualification:10UY0002-3/03",
@@ -171,7 +180,7 @@
       "source_key": "qualification:12UY0083-3/02",
       "natural_key": "12UY0083-3/02",
       "resolution": "mapped",
-      "target_source_key": "sector:makine",
+      "target_source_key": "sector:metal",
       "validation_status": "valid"
     },
     {
@@ -180,7 +189,7 @@
       "source_key": "qualification:12UY0084-4/02",
       "natural_key": "12UY0084-4/02",
       "resolution": "mapped",
-      "target_source_key": "sector:makine",
+      "target_source_key": "sector:metal",
       "validation_status": "valid"
     },
     {
@@ -189,7 +198,7 @@
       "source_key": "qualification:12UY0086-3/02",
       "natural_key": "12UY0086-3/02",
       "resolution": "mapped",
-      "target_source_key": "sector:makine",
+      "target_source_key": "sector:metal",
       "validation_status": "valid"
     },
     {
@@ -198,7 +207,7 @@
       "source_key": "qualification:12UY0087-4/02",
       "natural_key": "12UY0087-4/02",
       "resolution": "mapped",
-      "target_source_key": "sector:makine",
+      "target_source_key": "sector:metal",
       "validation_status": "valid"
     },
     {
@@ -414,7 +423,7 @@
       "source_key": "qualification:12UY0061-3/04",
       "natural_key": "12UY0061-3/04",
       "resolution": "mapped",
-      "target_source_key": "sector:is-makineleri",
+      "target_source_key": "sector:is-makineleri|sector:lojistik",
       "validation_status": "valid"
     },
     {
@@ -423,7 +432,7 @@
       "source_key": "qualification:12UY0088-3/04",
       "natural_key": "12UY0088-3/04",
       "resolution": "mapped",
-      "target_source_key": "sector:is-makineleri",
+      "target_source_key": "sector:lojistik",
       "validation_status": "valid"
     },
     {
@@ -432,7 +441,7 @@
       "source_key": "qualification:17UY0268-3",
       "natural_key": "17UY0268-3",
       "resolution": "mapped",
-      "target_source_key": "sector:is-makineleri",
+      "target_source_key": "sector:lojistik",
       "validation_status": "valid"
     },
     {
@@ -441,7 +450,7 @@
       "source_key": "qualification:12UY0064-3",
       "natural_key": "12UY0064-3",
       "resolution": "mapped",
-      "target_source_key": "sector:is-makineleri",
+      "target_source_key": "sector:lojistik",
       "validation_status": "valid"
     },
     {
@@ -450,7 +459,7 @@
       "source_key": "qualification:17UY0269-3",
       "natural_key": "17UY0269-3",
       "resolution": "mapped",
-      "target_source_key": "sector:is-makineleri",
+      "target_source_key": "sector:lojistik",
       "validation_status": "valid"
     },
     {
@@ -459,7 +468,7 @@
       "source_key": "qualification:15UY0221-3",
       "natural_key": "15UY0221-3",
       "resolution": "mapped",
-      "target_source_key": "sector:is-makineleri",
+      "target_source_key": "sector:lojistik",
       "validation_status": "valid"
     },
     {
@@ -495,7 +504,7 @@
       "source_key": "qualification:12UY0075-3",
       "natural_key": "12UY0075-3",
       "resolution": "mapped",
-      "target_source_key": "sector:enerji",
+      "target_source_key": "sector:elektrik",
       "validation_status": "valid"
     },
     {
@@ -504,7 +513,7 @@
       "source_key": "qualification:15UY0241-3",
       "natural_key": "15UY0241-3",
       "resolution": "mapped",
-      "target_source_key": "sector:enerji",
+      "target_source_key": "sector:elektrik",
       "validation_status": "valid"
     },
     {
@@ -513,7 +522,7 @@
       "source_key": "qualification:15UY0241-4",
       "natural_key": "15UY0241-4",
       "resolution": "mapped",
-      "target_source_key": "sector:enerji",
+      "target_source_key": "sector:elektrik",
       "validation_status": "valid"
     },
     {
@@ -522,7 +531,7 @@
       "source_key": "qualification:15UY0206-3",
       "natural_key": "15UY0206-3",
       "resolution": "mapped",
-      "target_source_key": "sector:enerji",
+      "target_source_key": "sector:elektrik",
       "validation_status": "valid"
     },
     {
@@ -531,7 +540,7 @@
       "source_key": "qualification:13UY0121-5",
       "natural_key": "13UY0121-5",
       "resolution": "mapped",
-      "target_source_key": "sector:enerji",
+      "target_source_key": "sector:elektrik",
       "validation_status": "valid"
     },
     {
@@ -1096,7 +1105,7 @@
       "type": "fee",
       "source_index": 24,
       "source_key": "fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci",
-      "natural_key": "Mobil Vinç Operatörü (MHC, Sahil ve Gemi Vinci)|3|is-makineleri",
+      "natural_key": "Mobil Vinç Operatörü (MHC, Sahil ve Gemi Vinci)|3|lojistik",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0061-3/04",
       "validation_status": "valid"
@@ -1105,7 +1114,7 @@
       "type": "fee",
       "source_index": 25,
       "source_key": "fee:is-makineleri:3:liman-rtg-operatoru",
-      "natural_key": "Liman RTG Operatörü|3|is-makineleri",
+      "natural_key": "Liman RTG Operatörü|3|lojistik",
       "resolution": "mapped",
       "target_source_key": "qualification:17UY0268-3",
       "validation_status": "valid"
@@ -1114,7 +1123,7 @@
       "type": "fee",
       "source_index": 26,
       "source_key": "fee:is-makineleri:3:liman-forklift-operatoru",
-      "natural_key": "Liman Forklift Operatörü|3|is-makineleri",
+      "natural_key": "Liman Forklift Operatörü|3|lojistik",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0088-3/04",
       "validation_status": "valid"
@@ -1141,7 +1150,7 @@
       "type": "fee",
       "source_index": 29,
       "source_key": "fee:is-makineleri:3:liman-saha-istif-makineleri-operatoru-crs-ve-ecs",
-      "natural_key": "Liman Saha İstif Makineleri Operatörü (CRS ve ECS)|3|is-makineleri",
+      "natural_key": "Liman Saha İstif Makineleri Operatörü (CRS ve ECS)|3|lojistik",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0064-3",
       "validation_status": "valid"
@@ -1150,7 +1159,7 @@
       "type": "fee",
       "source_index": 30,
       "source_key": "fee:is-makineleri:3:liman-ssg-operatoru",
-      "natural_key": "Liman SSG Operatörü|3|is-makineleri",
+      "natural_key": "Liman SSG Operatörü|3|lojistik",
       "resolution": "mapped",
       "target_source_key": "qualification:17UY0269-3",
       "validation_status": "valid"
@@ -1159,7 +1168,7 @@
       "type": "fee",
       "source_index": 31,
       "source_key": "fee:is-makineleri:3:terminal-cekici-operatoru",
-      "natural_key": "Terminal Çekici Operatörü|3|is-makineleri",
+      "natural_key": "Terminal Çekici Operatörü|3|lojistik",
       "resolution": "mapped",
       "target_source_key": "qualification:15UY0221-3",
       "validation_status": "valid"
@@ -1321,7 +1330,7 @@
       "type": "fee",
       "source_index": 49,
       "source_key": "fee:enerji:5:isletme-elektrik-bakimcisi",
-      "natural_key": "İşletme Elektrik Bakımcısı|5|enerji",
+      "natural_key": "İşletme Elektrik Bakımcısı|5|elektrik",
       "resolution": "mapped",
       "target_source_key": "qualification:13UY0121-5",
       "validation_status": "valid"
@@ -1330,7 +1339,7 @@
       "type": "fee",
       "source_index": 50,
       "source_key": "fee:enerji:3:elektrik-pano-montajcisi",
-      "natural_key": "Elektrik Pano Montajcısı|3|enerji",
+      "natural_key": "Elektrik Pano Montajcısı|3|elektrik",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0075-3",
       "validation_status": "valid"
@@ -1339,7 +1348,7 @@
       "type": "fee",
       "source_index": 51,
       "source_key": "fee:enerji:3:elektrik-tesisatcisi",
-      "natural_key": "Elektrik Tesisatçısı|3|enerji",
+      "natural_key": "Elektrik Tesisatçısı|3|elektrik",
       "resolution": "mapped",
       "target_source_key": "qualification:15UY0241-3",
       "validation_status": "valid"
@@ -1348,7 +1357,7 @@
       "type": "fee",
       "source_index": 52,
       "source_key": "fee:enerji:4:elektrik-tesisatcisi",
-      "natural_key": "Elektrik Tesisatçısı|4|enerji",
+      "natural_key": "Elektrik Tesisatçısı|4|elektrik",
       "resolution": "mapped",
       "target_source_key": "qualification:15UY0241-4",
       "validation_status": "valid"
@@ -1357,7 +1366,7 @@
       "type": "fee",
       "source_index": 53,
       "source_key": "fee:enerji:3:elektro-mekanik-montaj-iscisi",
-      "natural_key": "Elektro-Mekanik Montaj İşçisi|3|enerji",
+      "natural_key": "Elektro-Mekanik Montaj İşçisi|3|elektrik",
       "resolution": "mapped",
       "target_source_key": "qualification:15UY0206-3",
       "validation_status": "valid"
@@ -1465,7 +1474,7 @@
       "type": "fee",
       "source_index": 65,
       "source_key": "fee:makine:3:metal-kesimci",
-      "natural_key": "Metal Kesimci|3|makine",
+      "natural_key": "Metal Kesimci|3|metal",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0083-3/02",
       "validation_status": "valid"
@@ -1474,7 +1483,7 @@
       "type": "fee",
       "source_index": 66,
       "source_key": "fee:makine:4:metal-kesim-operatoru",
-      "natural_key": "Metal Kesim Operatörü|4|makine",
+      "natural_key": "Metal Kesim Operatörü|4|metal",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0084-4/02",
       "validation_status": "valid"
@@ -1483,7 +1492,7 @@
       "type": "fee",
       "source_index": 67,
       "source_key": "fee:makine:3:metal-levha-isleme-tezg-h-iscisi",
-      "natural_key": "Metal Levha İşleme Tezgâh İşçisi|3|makine",
+      "natural_key": "Metal Levha İşleme Tezgâh İşçisi|3|metal",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0086-3/02",
       "validation_status": "valid"
@@ -1492,7 +1501,7 @@
       "type": "fee",
       "source_index": 68,
       "source_key": "fee:makine:4:metal-levha-isleme-tezg-h-operatoru",
-      "natural_key": "Metal Levha İşleme Tezgâh Operatörü|4|makine",
+      "natural_key": "Metal Levha İşleme Tezgâh Operatörü|4|metal",
       "resolution": "mapped",
       "target_source_key": "qualification:12UY0087-4/02",
       "validation_status": "valid"

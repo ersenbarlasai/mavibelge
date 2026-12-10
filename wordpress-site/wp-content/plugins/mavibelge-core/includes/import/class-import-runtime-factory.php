@@ -197,6 +197,36 @@ class MaviBelge_Core_Import_Runtime_Factory {
 		);
 	}
 
+	/**
+	 * @return MaviBelge_Core_Import_Group_Correction 2026-12-09: mevcut veride YALNIZ meslek grubu alanlarını düzelten dar bakım aracı
+	 *   (önizleme / uygula / geri al). Kapılar apply ile aynıdır.
+	 */
+	public function group_correction() {
+		return $this->memoize(
+			'group_correction',
+			function () {
+				$dir   = $this->manifest_dir();
+				$store = isset( $this->overrides['group_correction_store'] ) ? $this->overrides['group_correction_store'] : new MaviBelge_Core_Import_WP_Group_Correction_Store();
+				$bump  = array_key_exists( 'cache_bump', $this->overrides ) ? $this->overrides['cache_bump'] : ( class_exists( 'MaviBelge_Core_Cache' ) ? array( 'MaviBelge_Core_Cache', 'bump' ) : null );
+				return new MaviBelge_Core_Import_Group_Correction(
+					$this->dry_run_service(),
+					$this->writer(),
+					$store,
+					$this->transaction(),
+					$this->run_store(),
+					$this->audit_sink(),
+					function () use ( $dir ) {
+						return MaviBelge_Core_Import_Manifest_Loader::load_all( $dir );
+					},
+					function () use ( $dir ) {
+						return MaviBelge_Core_Import_Manifest_Loader::load_group_corrections( $dir );
+					},
+					$bump
+				);
+			}
+		);
+	}
+
 	private function memoize( $key, callable $build ) {
 		if ( ! array_key_exists( $key, $this->memo ) ) {
 			$this->memo[ $key ] = call_user_func( $build );

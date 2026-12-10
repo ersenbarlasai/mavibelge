@@ -10,7 +10,7 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const cp = require('child_process');
-const { build, REQUIRED_FILES } = require('./build-fee-data-package');
+const { build, REQUIRED_FILES, CORRECTION_FILES } = require('./build-fee-data-package');
 
 const ROOT = path.join(__dirname, '..', '..');
 let pass = 0;
@@ -56,28 +56,31 @@ const zip = a.outputs[a.base + '.zip'];
 const entries = readZip(zip);
 const names = entries.map((e) => e.name);
 const EXPECTED = ['mavibelge-data/.htaccess', 'mavibelge-data/content/fee-publication.manifest.json', 'mavibelge-data/content/fees.manifest.json', 'mavibelge-data/content/index.php',
-	'mavibelge-data/content/qualifications.manifest.json', 'mavibelge-data/content/sectors.manifest.json', 'mavibelge-data/index.php'];
+	'mavibelge-data/content/qualifications.manifest.json', 'mavibelge-data/content/sectors.manifest.json', 'mavibelge-data/content/tariff-group-corrections.json', 'mavibelge-data/index.php'];
 check('zip bütünlüğü (her giriş CRC + boyut; ayrı okuyucu)', entries.length > 0 && entries.every((e) => e.crcOk));
-check('içerik KAPALI liste: yalnız 4 çalışma anı JSON + .htaccess + 2 boş index.php (kaynak/rapor/şema/PDF/eşleme YOK)', names.join('\n') === EXPECTED.join('\n'), names.join(','));
+check('içerik KAPALI liste: yalnız 4 çalışma anı JSON + grup düzeltme belgesi + .htaccess + 2 boş index.php (kaynak/rapor/şema/PDF/eşleme YOK)', names.join('\n') === EXPECTED.join('\n'), names.join(','));
 const php = fs.readFileSync(path.join(ROOT, 'wp-content', 'plugins', 'mavibelge-core', 'includes', 'import', 'class-import-fee-publisher.php'), 'utf8');
 const m = /const REQUIRED_FILES = array\(([^)]*)\);/.exec(php);
 const phpList = m ? (m[1].match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1)) : [];
 check('paketteki JSON listesi = eklentinin REQUIRED_FILES (çalışma anında okunan dosyalar)', JSON.stringify(phpList) === JSON.stringify(REQUIRED_FILES), phpList.join(','));
-check('her JSON kaynak data/content dosyasıyla BYTE-EŞİT', REQUIRED_FILES.every((f) => entries.find((e) => e.name === 'mavibelge-data/content/' + f).data.equals(fs.readFileSync(path.join(ROOT, 'data', 'content', f)))));
+const loaderPhp = fs.readFileSync(path.join(ROOT, 'wp-content', 'plugins', 'mavibelge-core', 'includes', 'import', 'class-import-manifest-loader.php'), 'utf8');
+const gcm = /const GROUP_CORRECTIONS_FILE = '([^']+)';/.exec(loaderPhp);
+check('paketteki düzeltme belgesi = Manifest_Loader::GROUP_CORRECTIONS_FILE (grup bakım aracının okuduğu dosya)', !!gcm && JSON.stringify([gcm[1]]) === JSON.stringify(CORRECTION_FILES), gcm && gcm[1]);
+check('her JSON kaynak data/content dosyasıyla BYTE-EŞİT', REQUIRED_FILES.concat(CORRECTION_FILES).every((f) => entries.find((e) => e.name === 'mavibelge-data/content/' + f).data.equals(fs.readFileSync(path.join(ROOT, 'data', 'content', f)))));
 check('.htaccess web erişimini kapatır (Apache 2.4 + 2.2); index.php yalnız boş PHP', /Require all denied/.test(entries[0].data.toString()) && /Deny from all/.test(entries[0].data.toString())
 	&& entries.filter((e) => e.name.endsWith('index.php')).every((e) => e.data.toString() === '<?php\n// Silence is golden.\n'));
 check('dosya adı içerik özetine bağlı (karar tarihi + 8 hex)', /^mavibelge-ucret-verisi-\d{8}-[0-9a-f]{8}$/.test(a.base), a.base);
 const zipSum = a.outputs[a.base + '.zip.sha256'].toString();
 const content = a.outputs[a.base + '-icerik.sha256'].toString().trim().split('\n');
 check('zip checksum dosyası sha256sum biçiminde ve doğru', zipSum === sha256(zip) + '  ' + a.base + '.zip\n');
-check('içerik checksum listesi 7 satır, her satır zip içindeki dosyayla eşit', content.length === 7 && content.every((l) => {
+check('içerik checksum listesi 8 satır, her satır zip içindeki dosyayla eşit', content.length === 8 && content.every((l) => {
 	const [h, n] = l.split('  ');
 	const e = entries.find((x) => x.name === n);
 	return e && sha256(e.data) === h;
 }));
 const man = JSON.parse(a.outputs[a.base + '-manifest.json'].toString());
-check('içerik manifesti: zip özeti, 103 ücret / 145 seçenek, karar 103 yayın / 0 bekletme, 7 dosya', man.zip_sha256 === sha256(zip) && man.fees.count === 103 && man.fees.price_options === 145
-	&& man.decisions.publish === 103 && man.decisions.hold === 0 && man.files.length === 7, JSON.stringify([man.fees, man.decisions]));
+check('içerik manifesti: zip özeti, 103 ücret / 145 seçenek, karar 103 yayın / 0 bekletme, 8 dosya', man.zip_sha256 === sha256(zip) && man.fees.count === 103 && man.fees.price_options === 145
+	&& man.decisions.publish === 103 && man.decisions.hold === 0 && man.files.length === 8 && JSON.stringify(man.correction_files) === JSON.stringify(CORRECTION_FILES), JSON.stringify([man.fees, man.decisions]));
 const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\b(AKIA|ASIA)[0-9A-Z]{16}\b/, /\bghp_[A-Za-z0-9]{30,}\b/, /DB_PASSWORD|AUTH_KEY|wp-config/];
 check('gizli bilgi/parola/anahtar deseni YOK', entries.every((e) => SECRET.every((re) => !re.test(e.data.toString('utf8')))));
 const onDisk = path.join(ROOT, 'dist-packages');

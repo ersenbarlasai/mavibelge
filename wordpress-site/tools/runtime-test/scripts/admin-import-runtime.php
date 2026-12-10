@@ -6,7 +6,7 @@
  *   wp --require=fixture-env.php --user=mbadmin eval-file admin-import-runtime.php <faz> [argümanlar]
  *
  * Fazlar (her biri TAZE fixture DB'de, ayrı PHP sürecinde çalışır):
- *   map              : GERÇEK manifest + 9 GERÇEK image attachment: 23/177 -> map -> 14/0, negatif eşleme, audit, autoload
+ *   map              : GERÇEK manifest + 9 GERÇEK image attachment: 24/177 -> map -> 15/0, negatif eşleme, audit, autoload
  *   image-map-atomicity : görsel-map option + audit + commit ATOMİK (audit/begin/write/commit/rollback hata enjeksiyonu, gerçek DB)
  *   stages           : sunucu tarafı aşama sırası + dört aşama çok istekli apply + rollback/reapply (AÇIKÇA SAHTE /tmp/mbfx-b4-manifest)
  *   sector-rollback  : 25 sektör çok istekli apply -> çok istekli rollback -> reapply -> rollback ortasında drift -> kurtarma
@@ -190,7 +190,7 @@ $pngBytes = base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlE
 /* ============================================================================================ */
 if ( 'map' === $phase ) {
 	// Klon ana test veritabanındaki eski elle-tohumlanmış sektör/içerik kayıtlarını taşır; GERÇEK manifest sayıları BOŞ hedef
-	// içindir (23/177): bu fixture klonunda (yalnız mbfx_) import hedefleri temizlenir.
+	// içindir (24/177): bu fixture klonunda (yalnız mbfx_) import hedefleri temizlenir.
 	foreach ( array( 'mb_sektor' ) as $tax ) {
 		foreach ( (array) get_terms( array( 'taxonomy' => $tax, 'hide_empty' => false, 'fields' => 'ids' ) ) as $termId ) {
 			wp_delete_term( (int) $termId, $tax );
@@ -218,7 +218,7 @@ if ( 'map' === $phase ) {
 	$postId = wp_insert_post( array( 'post_type' => 'page', 'post_title' => 'TEST Sayfa', 'post_status' => 'draft' ) );
 	$ghost  = wp_insert_attachment( array( 'post_title' => 'TEST Dosyasız', 'post_mime_type' => 'image/png', 'post_status' => 'inherit' ), '/tmp/mbfx-b4-images/yok.png' );
 	$t( 'hazırlık: 10 gerçek image attachment (dosyası okunabilir), 1 text/plain attachment, 1 sayfa, 1 dosyasız attachment', 10 === count( array_filter( $att ) ) && $txtId > 0 && $postId > 0 && $ghost > 0 && 'attachment' === get_post_type( $att[1] ) && is_readable( get_attached_file( $att[1] ) ) && false === is_readable( get_attached_file( $ghost ) ) );
-	$fullMap = array( 'makine' => $att[1], 'metalurji' => $att[2], 'metal' => $att[3], 'lojistik' => $att[4], 'enerji' => $att[5], 'cam' => $att[6], 'tekstil' => $att[7], 'insaat' => $att[8], 'maden' => $att[9], 'mermer' => $att[9] );
+	$fullMap = array( 'makine' => $att[1], 'metalurji' => $att[2], 'metal' => $att[3], 'lojistik' => $att[4], 'cam' => $att[6], 'tekstil' => $att[7], 'insaat' => $att[8], 'maden' => $att[9], 'mermer' => $att[9], 'elektrik' => $att[5] );
 	$opt     = MaviBelge_Core_Import_Sector_Image_Map::OPTION;
 	$mapEvents = function () use ( $wpdb ) {
 		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}mb_audit_log WHERE event_type = 'import_image_map_changed'" );
@@ -226,8 +226,8 @@ if ( 'map' === $phase ) {
 
 	$svc0 = $svcOf( $REAL );
 	$all0 = $factory( $REAL )->dry_run_service()->run_stage( 'all' )['plan']['summary'];
-	$t( 'map YOK, GERÇEK manifest, tam dry-run: total 200, create 23, blocked 177, invalid 0, conflict 0, structurally_valid true, applicable false',
-		200 === $all0['total'] && 23 === $all0['operations']['create'] && 177 === $all0['operations']['blocked'] && 0 === $all0['operations']['invalid'] && 0 === $all0['operations']['conflict'] && true === $all0['structurally_valid'] && false === $all0['applicable'], wp_json_encode( $all0 ) );
+	$t( 'map YOK, GERÇEK manifest, tam dry-run: total 201, create 24, blocked 177, invalid 0, conflict 0, structurally_valid true, applicable false',
+		201 === $all0['total'] && 24 === $all0['operations']['create'] && 177 === $all0['operations']['blocked'] && 0 === $all0['operations']['invalid'] && 0 === $all0['operations']['conflict'] && true === $all0['structurally_valid'] && false === $all0['applicable'], wp_json_encode( $all0 ) );
 	$view0 = $svc0->image_map_view();
 	$t( 'görünüm (map yok): tam 10 gerekli slug (manifestten), 9 benzersiz kaynak etiketi, etiketlerde dizin YOK, present=false',
 		10 === count( $view0['required'] ) && 9 === count( array_unique( array_values( $view0['required'] ) ) ) && false === $view0['present'] && 0 === count( array_filter( $view0['required'], function ( $l ) {
@@ -270,11 +270,11 @@ if ( 'map' === $phase ) {
 	$svc1 = $svcOf( $REAL );
 	$st   = $factory( $REAL )->image_map_state();
 	$sec  = $svc1->preview_stage( 'sectors' );
-	$t( 'map TAM: sectors önizlemesi total 14, create 14, blocked 0, invalid 0, conflict 0, structurally_valid, applicable, eligible',
-		true === $st['valid'] && 14 === $sec['summary']['total'] && 14 === $sec['summary']['operations']['create'] && 0 === $sec['summary']['operations']['blocked'] && 0 === $sec['summary']['operations']['invalid'] && 0 === $sec['summary']['operations']['conflict']
-		&& true === $sec['summary']['structurally_valid'] && true === $sec['summary']['applicable'] && true === $sec['eligible'] && 14 === $sec['writes'], wp_json_encode( $sec['summary'] ) );
+	$t( 'map TAM: sectors önizlemesi total 15, create 15, blocked 0, invalid 0, conflict 0, structurally_valid, applicable, eligible',
+		true === $st['valid'] && 15 === $sec['summary']['total'] && 15 === $sec['summary']['operations']['create'] && 0 === $sec['summary']['operations']['blocked'] && 0 === $sec['summary']['operations']['invalid'] && 0 === $sec['summary']['operations']['conflict']
+		&& true === $sec['summary']['structurally_valid'] && true === $sec['summary']['applicable'] && true === $sec['eligible'] && 15 === $sec['writes'], wp_json_encode( $sec['summary'] ) );
 	$all1 = $factory( $REAL )->dry_run_service()->run_stage( 'all' )['plan']['summary'];
-	$t( 'map TAM, boş hedef: all aşaması hâlâ applicable=false (yeterlilik/ücret önkoşullu): create 33, blocked 167', 33 === $all1['operations']['create'] && 167 === $all1['operations']['blocked'] && false === $all1['applicable'] );
+	$t( 'map TAM, boş hedef: all aşaması hâlâ applicable=false (yeterlilik/ücret önkoşullu): create 34 (15 grup + 19 bağlantısız ücret), blocked 167', 34 === $all1['operations']['create'] && 167 === $all1['operations']['blocked'] && false === $all1['applicable'], wp_json_encode( $all1['operations'] ) );
 
 	// map digest'i manifest değişince fail-closed
 	$mod = '/tmp/mbfx-b4-manifest-mod';
@@ -362,7 +362,7 @@ if ( 'image-map-atomicity' === $phase ) {
 		file_put_contents( $file, $pngBytes );
 		$att[ $i ] = wp_insert_attachment( array( 'post_title' => "TEST Sektör Görseli {$i}", 'post_mime_type' => 'image/png', 'post_status' => 'inherit' ), $file );
 	}
-	$fullMap = array( 'makine' => $att[1], 'metalurji' => $att[2], 'metal' => $att[3], 'lojistik' => $att[4], 'enerji' => $att[5], 'cam' => $att[6], 'tekstil' => $att[7], 'insaat' => $att[8], 'maden' => $att[9], 'mermer' => $att[9] );
+	$fullMap = array( 'makine' => $att[1], 'metalurji' => $att[2], 'metal' => $att[3], 'lojistik' => $att[4], 'cam' => $att[6], 'tekstil' => $att[7], 'insaat' => $att[8], 'maden' => $att[9], 'mermer' => $att[9], 'elektrik' => $att[5] );
 	$opt     = MaviBelge_Core_Import_Sector_Image_Map::OPTION;
 	$auditT  = MaviBelge_Core_Audit_Log::table_name();
 	$optRow = function () use ( $wpdb, $opt ) {
@@ -810,7 +810,7 @@ if ( 0 === strpos( $phase, 'map-race-' ) ) {
 	$opt      = MaviBelge_Core_Import_Sector_Image_Map::OPTION;
 	$auditT   = MaviBelge_Core_Audit_Log::table_name();
 	$mkMap    = function ( array $att, array $over = array() ) {
-		return array_merge( array( 'makine' => $att[1], 'metalurji' => $att[2], 'metal' => $att[3], 'lojistik' => $att[4], 'enerji' => $att[5], 'cam' => $att[6], 'tekstil' => $att[7], 'insaat' => $att[8], 'maden' => $att[9], 'mermer' => $att[9] ), $over );
+		return array_merge( array( 'makine' => $att[1], 'metalurji' => $att[2], 'metal' => $att[3], 'lojistik' => $att[4], 'cam' => $att[6], 'tekstil' => $att[7], 'insaat' => $att[8], 'maden' => $att[9], 'mermer' => $att[9], 'elektrik' => $att[5] ), $over );
 	};
 	if ( 'map-race-setup' === $phase ) {
 		foreach ( (array) get_terms( array( 'taxonomy' => 'mb_sektor', 'hide_empty' => false, 'fields' => 'ids' ) ) as $termId ) {

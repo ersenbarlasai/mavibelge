@@ -21,7 +21,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div>
 			<span class="eyebrow"><?php esc_html_e( 'MYK Yetkili · TÜRKAK Akreditasyonlu Belgelendirme Kuruluşu', 'mavibelge' ); ?></span>
 			<h1><?php esc_html_e( 'Mesleki Yeterliliğinizi Belgeleyin, Geleceğinizi Güvence Altına Alın', 'mavibelge' ); ?></h1>
-			<p class="lead"><?php esc_html_e( 'Mavi Belge; makineden inşaata, tekstilden güzellik hizmetlerine 14 sektörde MYK ulusal yeterlilik sınavı ve belgelendirme hizmeti sunar.', 'mavibelge' ); ?></p>
+			<?php $mb_sector_count = function_exists( 'mavibelge_get_sector_count' ) ? mavibelge_get_sector_count() : 0; ?>
+			<p class="lead">
+				<?php
+				if ( $mb_sector_count > 0 ) {
+					/* translators: %s: gerçek meslek grubu (mb_sektor terimi) sayısı. */
+					echo esc_html( sprintf( __( 'Mavi Belge; makineden inşaata, tekstilden güzellik hizmetlerine %s sektörde MYK ulusal yeterlilik sınavı ve belgelendirme hizmeti sunar.', 'mavibelge' ), number_format_i18n( $mb_sector_count ) ) );
+				} else {
+					esc_html_e( 'Mavi Belge; makineden inşaata, tekstilden güzellik hizmetlerine MYK ulusal yeterlilik sınavı ve belgelendirme hizmeti sunar.', 'mavibelge' );
+				}
+				?>
+			</p>
 			<div class="hero-actions">
 				<?php
 				get_template_part(

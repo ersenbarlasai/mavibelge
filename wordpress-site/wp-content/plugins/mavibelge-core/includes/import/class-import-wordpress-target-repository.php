@@ -358,6 +358,8 @@ class MaviBelge_Core_Import_WordPress_Target_Repository implements MaviBelge_Cor
 		$lastApplied   = $hashConv['value'];
 		if ( 'mb_ucret' === $postType ) {
 			$lastApplied = self::effective_fee_last_applied_hash( $lastApplied, $currentFields );
+		} elseif ( 'mb_yeterlilik' === $postType ) {
+			$lastApplied = self::effective_qualification_last_applied_hash( $lastApplied, $currentFields );
 		}
 
 		return array(
@@ -389,6 +391,33 @@ class MaviBelge_Core_Import_WordPress_Target_Repository implements MaviBelge_Cor
 		try {
 			$current = MaviBelge_Core_Import_Hash::hash( $currentFields );
 			$legacy  = MaviBelge_Core_Import_Hash::hash( MaviBelge_Core_Import_Managed_Fields::legacy_fee_hash_input( $currentFields ) );
+		} catch ( InvalidArgumentException $e ) {
+			return $stored;
+		}
+		return $legacy === $stored ? $current : $stored;
+	}
+
+	/**
+	 * 2026-12-09 — SAF hash geçiş kuralı (yeterlilik). 0.5.6 ve öncesi yeterlilik hash'i tek `sector_term_id` ile
+	 * hesaplanıyordu; 0.5.7'de alan `sector_term_ids` (liste). Saklanan hash, MEVCUT alanların eski biçimli hash'ine
+	 * (legacy_qualification_hash_input; yalnız TEK terimli kayıtta tanımlı) BİREBİR eşitse değer aynı içeriğin yeni biçimli
+	 * hash'ine çevrilir (kayıt `unchanged` görünür). Eşit değilse saklanan değer AYNEN döner (elle değişiklik `conflict` kalır).
+	 *
+	 * @param mixed $stored        Normalize edilmiş saklı hash (string|null).
+	 * @param mixed $currentFields QUALIFICATION_FIELDS anahtarlı mevcut alanlar (veya geçersizse null).
+	 * @return mixed
+	 */
+	public static function effective_qualification_last_applied_hash( $stored, $currentFields ) {
+		if ( ! is_string( $stored ) || ! is_array( $currentFields ) ) {
+			return $stored;
+		}
+		$legacyInput = MaviBelge_Core_Import_Managed_Fields::legacy_qualification_hash_input( $currentFields );
+		if ( null === $legacyInput ) {
+			return $stored;
+		}
+		try {
+			$current = MaviBelge_Core_Import_Hash::hash( $currentFields );
+			$legacy  = MaviBelge_Core_Import_Hash::hash( $legacyInput );
 		} catch ( InvalidArgumentException $e ) {
 			return $stored;
 		}
@@ -707,22 +736,28 @@ class MaviBelge_Core_Import_WordPress_Target_Repository implements MaviBelge_Cor
 		if ( ! $levelConv['ok'] ) {
 			return null;
 		}
+		// 2026-12-09: bir yeterlilik birden çok meslek grubunda olabilir. En az BİR terim gerekir; her ID gerçek pozitif tam
+		// sayı olmalı, tekrar olamaz; sonuç ID'ye göre artan sıralanır (sıra hash'i etkilemez, keyfî ilk terim seçilmez).
 		$termIds = $raw['sector_term_ids'];
-		if ( ! is_array( $termIds ) || 1 !== count( $termIds ) ) {
+		if ( ! is_array( $termIds ) || 0 === count( $termIds ) ) {
 			return null;
 		}
-		$termIds      = array_values( $termIds );
-		$sectorTermId = self::positive_int_or_null( $termIds[0] );
-		if ( null === $sectorTermId ) {
-			return null;
+		$ids = array();
+		foreach ( array_values( $termIds ) as $rawId ) {
+			$id = self::positive_int_or_null( $rawId );
+			if ( null === $id || in_array( $id, $ids, true ) ) {
+				return null;
+			}
+			$ids[] = $id;
 		}
+		sort( $ids, SORT_NUMERIC );
 		return array(
-			'title'          => $strings['title'],
-			'myk_code'       => $strings['myk_code'],
-			'level'          => $levelConv['value'],
-			'revision'       => $strings['revision'],
-			'record_status'  => $strings['record_status'],
-			'sector_term_id' => $sectorTermId,
+			'title'           => $strings['title'],
+			'myk_code'        => $strings['myk_code'],
+			'level'           => $levelConv['value'],
+			'revision'        => $strings['revision'],
+			'record_status'   => $strings['record_status'],
+			'sector_term_ids' => $ids,
 		);
 	}
 
@@ -943,7 +978,7 @@ class MaviBelge_Core_Import_WordPress_Target_Repository implements MaviBelge_Cor
 						'fields'         => 'ids',
 						'meta_query'     => array(
 							'relation' => 'AND',
-							array( 'key' => '_mb_sector_slug', 'value' => $key['sector_slug'] ),
+							array( 'key' => '_mb_sector_slug', 'value' => $key['sector_slugs'], 'compare' => 'IN' ),
 							array( 'key' => '_mb_level', 'value' => $key['level'] ),
 						),
 						'posts_per_page' => self::NATURAL_KEY_FEE_CANDIDATE_CAP,
@@ -1065,7 +1100,9 @@ class MaviBelge_Core_Import_WordPress_Target_Repository implements MaviBelge_Cor
 				if ( 3 !== count( $parts ) ) {
 					return null;
 				}
-				return array( 'sector_slug' => $parts[0], 'level' => $parts[1], 'profession_slug' => $parts[2] );
+				// 2026-12-09: source_key dondurulmuş kimliktir; grubu düzeltilen ücretlerde ilk segment ESKİ gruptur. Doğal anahtar
+				// sorgusu her iki grubu da tarar (kopya kayıt, grup düzeltmesinden önce ya da sonra oluşmuş olsun, yakalanır).
+				return array( 'sector_slug' => $parts[0], 'sector_slugs' => MaviBelge_Core_Import_Group_Correction::fee_natural_key_groups( $sourceKey, $parts[0] ), 'level' => $parts[1], 'profession_slug' => $parts[2] );
 		}
 	}
 

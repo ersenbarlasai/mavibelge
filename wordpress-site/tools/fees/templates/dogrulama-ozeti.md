@@ -1,7 +1,7 @@
 # 2026 Ücret Tarifesi — Doğrulama Özeti ve Mutabakat
 
-> Bu rapor kayıtları yayına almaz. Canlı/staging'de hiçbir işlem yapılmamıştır; ücret/yeterlilik/sektör manifestleri ve kaynak dosyalar değiştirilmemiştir. Tek kurum kararı KDV/basım kuralı ve bağlantısız listelemedir ({{DECIDED_ON}}).
-> İlgili dosyalar (bu dizin): `onay-matrisi.md/.csv`, `baglantisiz-19-kayit.md/.csv`, `pdf-medya-esleme-plani.md`, `staging-aktivasyon-plani.md`.
+> Bu rapor kayıtları yayına almaz. Canlı/staging'de hiçbir işlem yapılmamıştır; bu üretici ücret/yeterlilik/sektör manifestlerini ve kaynak dosyaları değiştirmez (2026-12-09 meslek grubu düzeltmesi yalnız sürümlü `data/content/tariff-group-corrections.json` katmanıyla manifest üreticisinden gelir). Tek kurum kararı KDV/basım kuralı ve bağlantısız listelemedir ({{DECIDED_ON}}).
+> İlgili dosyalar (bu dizin): `onay-matrisi.md/.csv`, `baglantisiz-19-kayit.md/.csv`, `pdf-medya-esleme-plani.md`, `staging-aktivasyon-plani.md`, `grup-duzeltme-onay-surekliligi.md`.
 
 ## 1. {{TOTAL}} kaydın doğrulama özeti
 
@@ -12,7 +12,7 @@
 - `DECISION_REQUIRED` gerekçeleri (bir kayıt birden çok gerekçe taşıyabilir): bağlantısız {{UNLINKED}} kayıt (MYK kodu kararı); PDF adı ile manifest adı farklı {{NAME_DIFF}} kayıt; aynı yeterliliğe iki ücret kaydı bağlı 2 kayıt (#25 ve #86, kod `12UY0061-3/04`).
 - **KDV/basım ({{DECIDED_ON}} kurum kararı):** tüm ücretlerde %20 KDV dahil, 1.500 TL MYK belge basım ücreti hariç. PDF'de KDV ifadesi olmayan {{VAT_INSTITUTION}} Güzellik kaydının bekleme durumu bu kararla çözüldü (artık `[INFO]`).
 - **Yayın kararı** (`data/content/fee-publication.manifest.json`): yayına uygun {{PUBLISH}}, bekletilen {{HOLD}} (ad farkı / aynı yeterliliğe iki ücret; bkz. `staging-aktivasyon-plani.md`).
-- Yalnız bilgi notu (`[INFO]`) taşıyan kayıtlar (karar değişmedi): PDF grubu ≠ manifest sektörü {{SECTOR_DIFF}} kayıt (ör. Liman/İş makinesi kayıtları PDF'de "Ulaştırma&Lojistik" grubunda, manifestte `is-makineleri`; Metal Kesim/Levha kayıtları PDF'de "Metal" grubunda, manifestte `makine`).
+- PDF grubu ≠ site meslek grubu: {{SECTOR_DIFF}} kayıt. 2026-12-09 kararından beri bu fark **`MISMATCH`** sayılır (önceden yalnız `[INFO]` idi; 15 kayıt — liman meslekleri, Elektrik grubu, Metal Kesim/Levha — bu yüzden yanlış grupta kalmıştı). Düzeltme ve onay sürekliliği: `grup-duzeltme-onay-surekliligi.md`.
 
 ## 2. Mutabakat ({{RECONCILE_OK}})
 

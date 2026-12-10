@@ -35,6 +35,8 @@ Terim yönetimi (`manage_terms`/`edit_terms`/`delete_terms`) `mb_manage_taxonomi
 
 Kullanıcının bu görevdeki kararı: **14 sektör** — Makine, Metalurji, Metal, Lojistik, İş Makineleri, Plastik, Enerji, Cam, Tekstil, İnşaat, Mobilya, Maden, Mermer, Güzellik ve Saç Bakım. Liman ayrı sektör değildir (Lojistik'e dahildir); Maden ve Mermer ayrı sektörlerdir.
 
+> **2026-12-09 — meslek grupları fiyat tarifesine göre (eklenti 0.5.7):** `mb_sektor` terimleri resmî MYK sektörü değil, **fiyat tarifesindeki meslek gruplarıdır**. **15 grup**: yukarıdaki 14'e **Elektrik** eklendi (elektrik pano montajcısı, elektrik tesisatçısı S3/S4, elektro-mekanik montaj, işletme elektrik bakımcısı). Liman meslekleri ve MHC Mobil Vinç **Lojistik**'te; kazan/kızgın yağ meslekleri **Enerji**'de; metal kesim/levha işleme **Metal**'de. Bir yeterlilik birden çok grupta olabilir (12UY0061-3/04 Mobil Vinç: İş Makineleri + Lojistik — tek yeterlilik kaydı, iki tarife ücreti). Ücretin grubu kendi `_mb_sector_slug` alanıdır; grup filtresi başka grubun ücretini göstermez. Kaynak: `data/content/tariff-group-corrections.json`.
+
 Terimler **bu fazda oluşturulmaz** — yalnız isim/slug sözleşmesi burada dokümante edilir; gerçek terim oluşturma Faz 6'daki doğrulanmış, idempotent import işidir.
 
 | Slug (planlanan) | Ad |

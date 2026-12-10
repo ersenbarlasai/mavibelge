@@ -9,11 +9,12 @@ hazır tema ve sayfa oluşturucu kullanılmaz. **PHP 7.3 bağlayıcı üretim k�
 
 Yeni bir göreve başlamadan önce [`AGENTS.md`](AGENTS.md) ve [`raporlar/proje-durumu.md`](raporlar/proje-durumu.md) okunmalıdır.
 
-## Sürümler (21 Ekim 2026)
+## Sürümler (9 Aralık 2026)
 
 | Ortam | Tema `mavibelge` | Eklenti `mavibelge-core` | Not |
 |---|---|---|---|
-| Depodaki kaynak | 0.6.11 | 0.5.6 | Faz 16; PR #5. Staging/canlıya kurulmadı |
+| Çalışma kopyası (commitsiz) | 0.6.12 | 0.5.7 | 2026-12-09 meslek grubu düzeltmesi; commit/PR yok, kurulmadı |
+| `main` (46ec63d) | 0.6.11 | 0.5.6 | Faz 16; PR #5 birleştirildi. Staging/canlıya kurulmadı |
 | Canlı, son doğrulanan | 0.6.9 | 0.5.4 | Faz 14 (29 Eylül 2026). Faz 15 paketlerinin (0.6.10 / 0.5.5) kurulumu bu depodan doğrulanmadı |
 | Staging (`cms-yeni`), son kayıt | 0.6.8 | kayıtlı değil | Canlı staging'in önünde |
 
@@ -146,4 +147,9 @@ Adım adım işletim: `wordpress-site/docs/admin-import-operations.md`. (Tarihse
 - **Faz 16 (kod Git'te, kurulmadı):** online başvuru meslek listesi ziyaretçiye açık aktif ücret kayıtlarından otomatik oluşur (eklenti 0.5.6 /
   tema 0.6.11). Dal `codex/application-fee-occupations`, PR #5 (21 Ekim 2026). Tam yerel kapı 60/0. Paketler
   `wordpress-site/dist-packages/faz16-20261020/`; staging/canlıya kurulmadı. Rapor: [`raporlar/basvuru-meslek-ucret-faz16-raporu-20261020.md`](raporlar/basvuru-meslek-ucret-faz16-raporu-20261020.md).
+- **Meslek grupları tarife grubuna göre (2026-12-09; commitsiz, kurulmadı):** 15 grup (Elektrik eklendi); liman meslekleri ve MHC Mobil Vinç
+  Lojistik'te, elektrik meslekleri Elektrik'te, metal kesim/levha Metal'de; Mobil Vinç yeterliliği iki grupta (eklenti 0.5.7 / tema 0.6.12).
+  Mevcut veride tam aktarım yerine dar bakım aracı (Araçlar > İçe Aktarım > 7). Paketler `wordpress-site/dist-packages/faz17-20261209/`.
+  Tam yerel kapı 62/0. Canlı uygulama yönergesi: [`wordpress-site/docs/meslek-grubu-canli-uygulama-yonergesi.md`](wordpress-site/docs/meslek-grubu-canli-uygulama-yonergesi.md).
+  Rapor: [`raporlar/meslek-grubu-tarife-duzeltmesi-20261209.md`](raporlar/meslek-grubu-tarife-duzeltmesi-20261209.md).
 - Staging (`cms-yeni`) son bilinen kayıtta 0.6.8'deydi; canlı staging'in önünde. Ayrıntılı ve doğrulanmış durum: [`raporlar/proje-durumu.md`](raporlar/proje-durumu.md).

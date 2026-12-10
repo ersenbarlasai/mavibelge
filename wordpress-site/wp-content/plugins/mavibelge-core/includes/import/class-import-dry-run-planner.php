@@ -280,11 +280,20 @@ class MaviBelge_Core_Import_Dry_Run_Planner {
 			if ( ! $validation['valid'] ) {
 				return array( 'valid' => false, 'errors' => $validation['errors'] );
 			}
-			$sectorTermId = MaviBelge_Core_Import_Record_Validator::resolve_verified_dependency( $dependencies, 'sector_term_ids', $record['sector_slug'] );
-			if ( null !== $sectorTermId ) {
-				$resolvedDependencies['sector_term_id'] = $sectorTermId;
+			// 2026-12-09: her grup (sector_slugs) ayrı çözülür; biri bile çözülemezse kayıt blocked_dependency (kısmi yazma yok).
+			$sectorTermIds = array();
+			foreach ( $record['sector_slugs'] as $sectorSlug ) {
+				$sectorTermId = MaviBelge_Core_Import_Record_Validator::resolve_verified_dependency( $dependencies, 'sector_term_ids', $sectorSlug );
+				if ( null === $sectorTermId ) {
+					$sectorTermIds = null;
+					break;
+				}
+				$sectorTermIds[] = $sectorTermId;
+			}
+			if ( null !== $sectorTermIds && count( array_unique( $sectorTermIds ) ) === count( $sectorTermIds ) ) {
+				$resolvedDependencies['sector_term_ids'] = $sectorTermIds;
 			} else {
-				$unresolvedDependencies[] = 'sector_term_id';
+				$unresolvedDependencies[] = 'sector_term_ids';
 			}
 			$dependencyResolved = empty( $unresolvedDependencies );
 			$projection         = $dependencyResolved ? MaviBelge_Core_Import_Managed_Fields::project_qualification( $record, $resolvedDependencies ) : null;

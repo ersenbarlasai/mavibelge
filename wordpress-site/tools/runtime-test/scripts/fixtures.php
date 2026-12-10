@@ -54,7 +54,7 @@ function mbf_sector_projection( array $rec, $imageId ) {
 }
 
 function mbf_qual_projection( array $rec, $sectorTermId ) {
-	return MaviBelge_Core_Import_Managed_Fields::project_qualification( $rec, array( 'sector_term_id' => $sectorTermId ) )['fields'];
+	return MaviBelge_Core_Import_Managed_Fields::project_qualification( $rec, array( 'sector_term_ids' => array( $sectorTermId ) ) )['fields'];
 }
 
 function mbf_fee_projection( array $rec, $qualPostId ) {

@@ -11,7 +11,8 @@
  *   mavibelge-data/.htaccess                                   web erişimini kapatır (dizin yanlışlıkla web kökü altına konursa)
  *   mavibelge-data/index.php, mavibelge-data/content/index.php dizin listelemeye karşı boş dosya
  *   mavibelge-data/content/{sectors,qualifications,fees}.manifest.json + fee-publication.manifest.json
- * Dosya adı içeriğe bağlıdır (karar tarihi + dört JSON'un özetinin ilk 8 hanesi): farklı içerik ASLA aynı adla yazılmaz, eski paket ezilmez.
+ *   mavibelge-data/content/tariff-group-corrections.json      2026-12-09 meslek grubu bakım aracının (Araçlar > İçe Aktarım Dry-Run > 7) sürümlü düzeltme belgesi
+ * Dosya adı içeriğe bağlıdır (karar tarihi + JSON dosyalarının özetinin ilk 8 hanesi): farklı içerik ASLA aynı adla yazılmaz, eski paket ezilmez.
  * Zip biçimi build-packages.js ile aynıdır (sıralı girişler, 1980-01-01, 0644, deflate 9).
  */
 const fs = require('fs');
@@ -24,6 +25,8 @@ const OUT = process.env.MB_PACKAGE_OUT ? path.resolve(process.env.MB_PACKAGE_OUT
 const DATA = path.join(ROOT, 'data', 'content');
 /** class-import-fee-publisher.php REQUIRED_FILES ile birebir (test-fee-data-package.js doğrular). */
 const REQUIRED_FILES = ['sectors.manifest.json', 'qualifications.manifest.json', 'fees.manifest.json', 'fee-publication.manifest.json'];
+/** class-import-manifest-loader.php GROUP_CORRECTIONS_FILE ile birebir (grup düzeltme önizleme/uygula/geri al çalışma anında okur). */
+const CORRECTION_FILES = ['tariff-group-corrections.json'];
 const PREFIX = 'mavibelge-data';
 const HTACCESS = [
 	'# Mavi Belge veri dizini: yalnız PHP (mavibelge-core) okur; web erişimi kapalı.',
@@ -43,7 +46,7 @@ function sha256(buf) {
 }
 
 function build() {
-	const json = REQUIRED_FILES.map((f) => ({ name: PREFIX + '/content/' + f, source: 'wordpress-site/data/content/' + f, data: fs.readFileSync(path.join(DATA, f)) }));
+	const json = REQUIRED_FILES.concat(CORRECTION_FILES).map((f) => ({ name: PREFIX + '/content/' + f, source: 'wordpress-site/data/content/' + f, data: fs.readFileSync(path.join(DATA, f)) }));
 	const decisions = JSON.parse(json[3].data.toString('utf8'));
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(decisions.decided_on)) throw new Error('fee-publication.manifest.json: decided_on okunamadı');
 	const contentId = sha256(Buffer.from(json.map((e) => sha256(e.data) + '  ' + e.name).join('\n'))).slice(0, 8);
@@ -61,8 +64,9 @@ function build() {
 		deterministic: true,
 		package: base + '.zip',
 		zip_sha256: sha256(zip),
-		purpose: 'mavibelge-core ücret yayını (Araçlar > İçe Aktarım Dry-Run > 6) çalışma anı verisi; MAVIBELGE_IMPORT_MANIFEST_DIR = <kurulum>/mavibelge-data/content',
+		purpose: 'mavibelge-core ücret yayını (Araçlar > İçe Aktarım Dry-Run > 6) çalışma anı verisi; MAVIBELGE_IMPORT_MANIFEST_DIR = <kurulum>/mavibelge-data/content; tariff-group-corrections.json: meslek grubu bakım aracı (7)',
 		required_files: REQUIRED_FILES,
+		correction_files: CORRECTION_FILES,
 		decisions: {
 			decided_on: decisions.decided_on,
 			count: decisions.count,
@@ -83,7 +87,7 @@ function build() {
 	return { base, outputs, entries, manifest };
 }
 
-module.exports = { build, REQUIRED_FILES, PREFIX };
+module.exports = { build, REQUIRED_FILES, CORRECTION_FILES, PREFIX };
 
 if (require.main === module) {
 	const mode = process.argv[2];

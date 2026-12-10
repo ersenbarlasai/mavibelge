@@ -24,6 +24,17 @@ function mavibelge_get_sector_terms() {
 	return MaviBelge_Core_Catalog_Service::get_sector_terms();
 }
 
+/**
+ * Gerçek meslek grubu (mb_sektor terimi) sayısı. 2026-12-09: gruplar fiyat tarifesine göre düzeltildi (Elektrik ayrı
+ * grup); ana sayfadaki sabit "14" yerine yönetilen veriden sayılır. Eklenti yoksa/terim yoksa 0 döner ve çağıran,
+ * sayı içermeyen metne düşer (uydurma sayı gösterilmez).
+ *
+ * @return int
+ */
+function mavibelge_get_sector_count() {
+	return count( mavibelge_get_sector_terms() );
+}
+
 /** @return array{items: array, total: int, total_pages: int, page: int, page_size: int, filters: array} */
 function mavibelge_get_qualification_results( array $raw_filters ) {
 	if ( ! mavibelge_catalog_available() ) {

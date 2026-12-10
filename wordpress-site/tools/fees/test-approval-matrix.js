@@ -9,7 +9,7 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { build, renderOutputs, loadInputs, normName, extractCodes, canonicalJson, recordDigest, OUT_DIR, DATA_DIR, PUBLICATION_FILE, HOLD_REASONS, PUBLICATION_NOTES } = require('./build-approval-matrix.js');
+const { build, renderOutputs, loadInputs, normName, extractCodes, canonicalJson, recordDigest, approvalStatus, APPROVED_PUBLICATION_RECORDS, GROUP_SECTORS, OUT_DIR, DATA_DIR, PUBLICATION_FILE, HOLD_REASONS, PUBLICATION_NOTES } = require('./build-approval-matrix.js');
 
 let pass = 0;
 let fail = 0;
@@ -39,7 +39,7 @@ const throwsOn = (opts) => {
 // --- gerçek girdilerle
 const A = renderOutputs();
 const B = renderOutputs();
-check('deterministik: iki üretim byte-eşit (tüm çıktılar)', Object.keys(A.outputs).every((k) => A.outputs[k] === B.outputs[k]) && Object.keys(A.outputs).length === 7);
+check('deterministik: iki üretim byte-eşit (tüm çıktılar)', Object.keys(A.outputs).every((k) => A.outputs[k] === B.outputs[k]) && Object.keys(A.outputs).length === 8); // 2026-12-09: + grup-duzeltme-onay-surekliligi.md
 const S = A.S;
 check('103 kaydın tamamı kapsandı (satır sayısı, benzersiz source_key)', A.rows.length === 103 && new Set(A.rows.map((r) => r.rec.source_key)).size === 103);
 check('kaynak dağılımı 96 + 7', S.bySource['2026 Yeni Meslekler Ücret Tarifesi'] === 96 && S.bySource['2026 Güzellik Fiyat Listesi'] === 7);
@@ -165,6 +165,32 @@ check('okunabilirliği tanımsız gözlem reddedilir', /okunabilirliği tanıms�
 o = base();
 o.obs.pdfs.yeni.unreadable_pages = [1];
 check('okunamayan sayfadaki gözlem readable işaretlenemez', /okunamayan sayfadaki gözlem readable işaretlenemez/.test(throwsOn(o) || ''));
+
+// --- 2026-12-09 meslek grubu düzeltmesi: grup farkı artık MISMATCH; onay sürekliliği yalnız grup farkıyla sınırlı
+check('ELEKTRİK GRUBU artık elektrik grubuna eşlenir (enerji DEĞİL)', JSON.stringify(GROUP_SECTORS['ELEKTRİK GRUBU']) === '["elektrik"]');
+check('103 kaydın tamamında PDF grubu = site grubu (GRUP_FARKLI 0)', S.sectorGroupDiff === 0 && A.rows.every((r) => r.v.checks.sector === 'GRUP_UYUMLU'));
+let G = vOf((x) => { x.fees.records.find((r) => r.qualification_code === '17UY0268-3').sector_slug = 'is-makineleri'; });
+check('liman kaydı tekrar is-makineleri yapılırsa MISMATCH + bekletme (fail-closed)', (function () { const r = G.rows.find((y) => y.rec.qualification_code === '17UY0268-3'); return r.v.verdict === 'MISMATCH' && r.pub.decision === 'hold'; })());
+G = vOf((x) => { x.fees.records.find((r) => r.qualification_code === '12UY0075-3').sector_slug = 'enerji'; });
+check('elektrik kaydı enerji yapılırsa MISMATCH', G.rows.find((y) => y.rec.qualification_code === '12UY0075-3').v.verdict === 'MISMATCH');
+check('kazan/kızgın yağ kayıtları (#17-19) Enerji grubunda kalır; Enerji grubunda başka kayıt yok', A.rows.filter((r) => r.obs.group === 'ENERJİ GRUBU').length === 3 && A.rows.filter((r) => r.obs.group === 'ENERJİ GRUBU').every((r) => r.rec.sector_slug === 'enerji') && A.rows.filter((r) => r.rec.sector_slug === 'enerji').map((r) => r.i).join(',') === '16,17,18'); // Sıcak Su Kazanı, Kızgın Yağ, Buhar Kazanı
+const mhc = A.rows.find((r) => r.rec.source_key === 'fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci');
+const img = A.rows.find((r) => r.rec.source_key === 'fee:is-makineleri:3:mobil-vinc-operatoru-is-makineleri-grubu');
+check('iki Mobil Vinç tarifesi ayrı kayıt: MHC -> lojistik, İş Makineleri Grubu -> is-makineleri; ikisi aynı yeterliliğe bağlı', mhc.rec.sector_slug === 'lojistik' && img.rec.sector_slug === 'is-makineleri' && mhc.rec.qualification_source_key === img.rec.qualification_source_key && mhc.rec.source_key !== img.rec.source_key);
+check('6 onayın 3\'ü birebir, 3\'ü grup düzeltmesi sürekliliğiyle geçerli; hepsi publish', (function () {
+	const ap = A.rows.filter((r) => APPROVED_PUBLICATION_RECORDS[r.rec.source_key]);
+	const via = ap.map((r) => r.pub.approval.via).sort().join(',');
+	return ap.length === 6 && via === 'exact,exact,exact,group_correction,group_correction,group_correction' && ap.every((r) => r.pub.decision === 'publish');
+})());
+check('süreklilik notu yalnız grup düzeltmesiyle onayı süren 3 kayıtta', A.rows.filter((r) => r.pub.notes.indexOf('approval_carried_over_group_correction') !== -1).map((r) => r.rec.source_key).sort().join('|') === ['fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci', 'fee:makine:3:metal-levha-isleme-tezg-h-iscisi', 'fee:makine:4:metal-levha-isleme-tezg-h-operatoru'].join('|'));
+G = vOf((x) => { const r = x.fees.records.find((y) => y.source_key === 'fee:makine:3:metal-levha-isleme-tezg-h-iscisi'); r.price_options[0].amount_kurus += 100; r.min_amount_kurus = Math.min.apply(null, r.price_options.map((o2) => o2.amount_kurus)); r.max_amount_kurus = Math.max.apply(null, r.price_options.map((o2) => o2.amount_kurus)); });
+check('grup dışında bir alan (tutar) da değişirse onay SÜRMEZ (digest_mismatch)', G.rows.find((y) => y.rec.source_key === 'fee:makine:3:metal-levha-isleme-tezg-h-iscisi').pub.approval.via === 'digest_mismatch');
+G = vOf((x) => { const r = x.fees.records.find((y) => y.source_key === 'fee:makine:3:metal-levha-isleme-tezg-h-iscisi'); r.profession_name = r.profession_name + ' X'; });
+check('ad değişirse onay SÜRMEZ ve ad farkı bekletilir', (function () { const r = G.rows.find((y) => y.rec.source_key === 'fee:makine:3:metal-levha-isleme-tezg-h-iscisi'); return r.pub.approval.via === 'digest_mismatch' && r.pub.decision === 'hold'; })());
+G = vOf((x) => { x.corrections = JSON.parse(fs.readFileSync(path.join(WS, 'data', 'content', 'tariff-group-corrections.json'), 'utf8')); x.corrections.fee_group_changes = x.corrections.fee_group_changes.filter((c) => c.source_key !== 'fee:makine:3:metal-levha-isleme-tezg-h-iscisi'); });
+check('düzeltme katmanında listelenmeyen kayda süreklilik verilmez (onay yayılmaz)', G.rows.find((y) => y.rec.source_key === 'fee:makine:3:metal-levha-isleme-tezg-h-iscisi').pub.approval.via === 'digest_mismatch');
+check('yayın kararları: 103 publish / 0 hold (grup düzeltmesi kararı değiştirmedi)', S.publish === 103 && S.hold === 0);
+check('süreklilik raporu 15 grup değişikliği ve 6 onayı listeler', (function () { const t = A.outputs['grup-duzeltme-onay-surekliligi.md']; return /Grubu değişen 15 ücret kaydı/.test(t) && /kayıt-özetine bağlı 6 onayın/.test(t); })());
 
 console.log('\n' + pass + '/' + (pass + fail) + ' ücret onay matrisi testi geçti.');
 process.exit(fail ? 1 : 0);

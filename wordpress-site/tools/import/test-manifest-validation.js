@@ -761,6 +761,92 @@ test('§8.5: dört sayısal invariant hâlâ (geçerli şekilde) çalışıyor �
 // altına yazar, tespit edildiğini kanıtlar, ardından HER KOŞULDA (assert
 // başarısız olsa bile) temizler — committed manifestlerin hiçbiri
 // değişmez, yalnız yeni bir dosya geçici olarak eklenir/silinir.
+// ── 2026-12-09 meslek grubu düzeltme katmanı — doğrulayıcı gevşetilmedi, yeni gruplar GERÇEKTEN denetlenir ──
+const corrLib = require('./lib/tariff-group-corrections');
+function cloneCorrections() { return JSON.parse(JSON.stringify(base.sources.corrections.data)); }
+function feeBySourceKeyPrefix(files, code) {
+	return files['content/fees.manifest.json'].records.find(function (f) { return f.qualification_code === code; });
+}
+
+test('düzeltilmiş liman ücreti eski gruba (is-makineleri) döndürülürse reddedilir', function () {
+	const files = cloneFiles();
+	const fee = feeBySourceKeyPrefix(files, '17UY0268-3');
+	assert.strictEqual(fee.sector_slug, 'lojistik');
+	fee.sector_slug = 'is-makineleri';
+	const result = validateManifestSet({ sources: base.sources, files: files }, SCHEMA_DIR);
+	assert.ok(result.errors.some(function (e) { return /sektör.*uyuşmuyor|düzeltme/.test(e); }), result.errors.join(' | '));
+});
+test('elektrik ücreti enerji grubuna döndürülürse reddedilir', function () {
+	const files = cloneFiles();
+	const fee = feeBySourceKeyPrefix(files, '12UY0075-3');
+	assert.strictEqual(fee.sector_slug, 'elektrik');
+	fee.sector_slug = 'enerji';
+	const result = validateManifestSet({ sources: base.sources, files: files }, SCHEMA_DIR);
+	assert.ok(result.errors.length > 0);
+});
+test('ücret source_key kimliği yeni grupla yeniden yazılırsa reddedilir (kimlik dondurulmuş)', function () {
+	const files = cloneFiles();
+	const fee = feeBySourceKeyPrefix(files, '15UY0241-3');
+	assert.ok(/^fee:enerji:/.test(fee.source_key), fee.source_key);
+	fee.source_key = fee.source_key.replace(/^fee:enerji:/, 'fee:elektrik:');
+	const result = validateManifestSet({ sources: base.sources, files: files }, SCHEMA_DIR);
+	assert.ok(result.errors.length > 0);
+});
+test('Mobil Vinç yeterliliği tek gruba indirilirse reddedilir (iki tarife, iki grup)', function () {
+	const files = cloneFiles();
+	const q = files['content/qualifications.manifest.json'].records.find(function (r) { return r.code === '12UY0061-3/04'; });
+	assert.deepStrictEqual(q.sector_slugs, ['is-makineleri', 'lojistik']);
+	q.sector_slugs = ['is-makineleri'];
+	const result = validateManifestSet({ sources: base.sources, files: files }, SCHEMA_DIR);
+	assert.ok(result.errors.length > 0);
+});
+test('sector_slugs sırasız/tekrarlı ise reddedilir', function () {
+	const files = cloneFiles();
+	const q = files['content/qualifications.manifest.json'].records.find(function (r) { return r.code === '12UY0061-3/04'; });
+	q.sector_slugs = ['lojistik', 'is-makineleri'];
+	let result = validateManifestSet({ sources: base.sources, files: files }, SCHEMA_DIR);
+	assert.ok(result.errors.length > 0);
+	q.sector_slugs = ['lojistik', 'lojistik'];
+	result = validateManifestSet({ sources: base.sources, files: files }, SCHEMA_DIR);
+	assert.ok(result.errors.length > 0);
+});
+test('Elektrik sektörü manifestten çıkarılırsa reddedilir', function () {
+	const files = cloneFiles();
+	const sf = files['content/sectors.manifest.json'];
+	sf.records = sf.records.filter(function (r) { return r.slug !== 'elektrik'; });
+	sf.count = sf.records.length;
+	const result = validateManifestSet({ sources: base.sources, files: files }, SCHEMA_DIR);
+	assert.ok(result.errors.length > 0);
+});
+test('düzeltme katmanı: bayat "from" (dondurulmuş kaynakla uyuşmayan) reddedilir', function () {
+	const c = cloneCorrections();
+	c.fee_group_changes[0].from = 'makine';
+	assert.ok(corrLib.validateCorrections(c, base.sources).length > 0);
+});
+test('düzeltme katmanı: var olmayan hedef grup reddedilir', function () {
+	const c = cloneCorrections();
+	c.fee_group_changes[0].to = 'uydurma-grup';
+	assert.ok(corrLib.validateCorrections(c, base.sources).length > 0);
+});
+test('düzeltme katmanı: aynı ücret iki kez düzeltilirse reddedilir', function () {
+	const c = cloneCorrections();
+	c.fee_group_changes.push(JSON.parse(JSON.stringify(c.fee_group_changes[0])));
+	assert.ok(corrLib.validateCorrections(c, base.sources).length > 0);
+});
+test('düzeltme katmanı: yeterlilik grup değişikliği eksikse reddedilir (bağlı ücret grupları birleşimi)', function () {
+	const c = cloneCorrections();
+	c.qualification_group_changes = c.qualification_group_changes.filter(function (q) { return q.code !== '12UY0061-3/04'; });
+	assert.ok(corrLib.validateCorrections(c, base.sources).length > 0);
+});
+test('düzeltme katmanı: bilinmeyen anahtar reddedilir (kapalı şema)', function () {
+	const c = cloneCorrections();
+	c.fee_group_changes[0].amount_kurus = 1;
+	assert.ok(corrLib.validateCorrections(c, base.sources).length > 0);
+});
+test('düzeltme katmanı: gerçek dosya kendi başına hatasız', function () {
+	assert.deepStrictEqual(corrLib.validateCorrections(cloneCorrections(), base.sources), []);
+});
+
 test('§5.3: data/content altına eklenen beklenmeyen "*.manifest.json" dosyası GERÇEKTEN tespit edilir', function () {
 	const bogusPath = path.join(DATA_DIR, 'content', 'bogus-leftover.manifest.json');
 	fs.writeFileSync(bogusPath, '{}\n', { encoding: 'utf8' });

@@ -178,7 +178,7 @@ class MaviBelge_Core_Import_Write_Payload {
 				'_mb_revision'      => $f['revision'],
 				'_mb_record_status' => $f['record_status'],
 			),
-			'terms'     => array( 'mb_sektor' => array( $f['sector_term_id'] ) ),
+			'terms'     => array( 'mb_sektor' => array_values( $f['sector_term_ids'] ) ),
 		);
 	}
 

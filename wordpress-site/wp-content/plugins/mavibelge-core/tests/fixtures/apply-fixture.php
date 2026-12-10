@@ -58,13 +58,13 @@ if ( ! function_exists( 'mb_apply_fixture_envelopes' ) ) {
 			array( '97UY7003-5/02', 'TEST Yeterlilik Üç', 5, 'zz-test-c', '02' ),
 		) as $i => $q ) {
 			$qualifications[] = array(
-				'schema_version'                          => '2.0.0',
+				'schema_version'                          => '3.0.0',
 				'source_key'                              => 'qualification:' . $q[0],
 				'source_index'                            => $i,
 				'code'                                    => $q[0],
 				'name'                                    => $q[1],
 				'level'                                   => $q[2],
-				'sector_slug'                             => $q[3],
+				'sector_slugs'                            => array( $q[3] ),
 				'revision'                                => $q[4],
 				'has_revision'                            => '' !== $q[4],
 				'matches_legacy_revision_required_format' => '' !== $q[4],
@@ -138,7 +138,7 @@ if ( ! function_exists( 'mb_apply_fixture_envelopes' ) ) {
 
 		return array(
 			'sector'        => array( 'schema_version' => '2.0.0', 'record_type' => 'sector', 'count' => count( $lists['sector'] ), 'source' => $src['sector'], 'notes' => array( 'SAHTE apply fixture — gerçek katalog verisi değildir.' ), 'records' => $lists['sector'] ),
-			'qualification' => array( 'schema_version' => '2.0.0', 'record_type' => 'qualification', 'count' => count( $lists['qualification'] ), 'source' => $src['qualification'], 'notes' => array( 'SAHTE apply fixture — gerçek katalog verisi değildir.' ), 'records' => $lists['qualification'] ),
+			'qualification' => array( 'schema_version' => '3.0.0', 'record_type' => 'qualification', 'count' => count( $lists['qualification'] ), 'source' => $src['qualification'], 'notes' => array( 'SAHTE apply fixture — gerçek katalog verisi değildir.' ), 'records' => $lists['qualification'] ),
 			'fee'           => array(
 				'schema_version' => '2.0.0',
 				'record_type'    => 'fee',

@@ -9,10 +9,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$steps = array(
+// 2026-12-09: sektör sayısı sabit "14" değil, gerçek mb_sektor terim sayısı (yoksa sayı içermeyen metin).
+$mb_sector_count = function_exists( 'mavibelge_get_sector_count' ) ? mavibelge_get_sector_count() : 0;
+$steps           = array(
 	array(
 		'title' => __( 'Mesleğini Seç', 'mavibelge' ),
-		'text'  => __( '14 sektör içinden kendi mesleğini ve yeterlilik seviyeni bul.', 'mavibelge' ),
+		/* translators: %s: gerçek meslek grubu (mb_sektor terimi) sayısı. */
+		'text'  => $mb_sector_count > 0 ? sprintf( __( '%s sektör içinden kendi mesleğini ve yeterlilik seviyeni bul.', 'mavibelge' ), number_format_i18n( $mb_sector_count ) ) : __( 'Sektörler içinden kendi mesleğini ve yeterlilik seviyeni bul.', 'mavibelge' ),
 	),
 	array(
 		'title' => __( 'Başvurunu Tamamla', 'mavibelge' ),

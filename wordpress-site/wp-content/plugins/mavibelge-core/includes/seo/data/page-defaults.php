@@ -21,7 +21,7 @@ return array(
 	'haberler' => array( 'Haberler — Mavi Belge', 'Mavi Belge\'ye ait güncel haber ve duyurular; kategoriye göre filtrelenebilir.' ),
 	'hakkimizda' => array( 'Hakkımızda — Mavi Belge', 'Mavi Belge kuruluş bilgileri, TÜRKAK akreditasyonu ve MYK yetkilendirmesi.' ),
 	'iletisim' => array( 'İletişim — Mavi Belge', 'Mavi Belge merkez ofis, sınav alanları, telefon ve e-posta bilgileri.' ),
-	'front-page' => array( 'Mavi Belge — Mesleki Yeterlilik Sınav ve Belgelendirme Kuruluşu', 'Mavi Belge; MYK yetkili, TÜRKAK akreditasyonlu, 14 sektörde mesleki yeterlilik sınav ve belgelendirme hizmeti sunan kuruluştur.' ),
+	'front-page' => array( 'Mavi Belge — Mesleki Yeterlilik Sınav ve Belgelendirme Kuruluşu', 'Mavi Belge; MYK yetkili, TÜRKAK akreditasyonlu, farklı meslek gruplarında mesleki yeterlilik sınav ve belgelendirme hizmeti sunan kuruluştur.' ),
 	'is-basvurusu' => array( 'İş Başvurusu — Mavi Belge', 'Mavi Belge iş başvurusu demo formu.' ),
 	'itiraz-sikayet' => array( 'İtiraz ve Şikayet — Mavi Belge', 'Sınav ve belgelendirme sürecine ilişkin itiraz ve şikayet bildirim formu.' ),
 	'kalite-politikamiz' => array( 'Kalite Politikamız — Mavi Belge', 'Mavi Belge kalite yönetim politikası.' ),

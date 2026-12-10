@@ -65,7 +65,18 @@
 		catalog_manifests_unavailable: 'Katalog manifestleri (sectors/qualifications/fees.manifest.json) okunamadı veya doğrulanamadı; hiçbir kayıt değiştirilmedi.',
 		decisions_unavailable: 'Ücret yayın kararı dosyası (fee-publication.manifest.json) okunamadı; hiçbir kayıt değiştirilmedi.',
 		decisions_invalid: 'Ücret yayın kararı dosyası doğrulanamadı (ücret manifestiyle uyuşmuyor); hiçbir kayıt değiştirilmedi.',
-		not_publicly_valid: 'Kayıt yayın anında ziyaretçiye görünür durumda değil; batch yazılmadı.'
+		not_publicly_valid: 'Kayıt yayın anında ziyaretçiye görünür durumda değil; batch yazılmadı.',
+		corrections_unavailable: 'Grup düzeltme dosyası (tariff-group-corrections.json) okunamadı; hiçbir kayıt değiştirilmedi.',
+		corrections_invalid: 'Grup düzeltme dosyası eklentideki düzeltme sürümüyle birebir değil; hiçbir kayıt değiştirilmedi.',
+		manifest_not_corrected: 'Manifestler düzeltilmiş grupları taşımıyor (eski veri paketi); hiçbir kayıt değiştirilmedi.',
+		blocked_rows: 'Önizlemede engelli kayıt var; hiçbir kayıt değiştirilmedi.',
+		previous_state_exists: 'Önceki grup düzeltmesinin geri alma kaydı duruyor; önce önizleyin.',
+		nothing_to_rollback: 'Geri alınacak grup düzeltmesi yok.',
+		changed_since_apply: 'Düzeltmeden sonra değişen kayıt var; geri alma yapılmadı.',
+		toctou_drift: 'Kayıt önizlemeden sonra değişti; işlem geri alındı.',
+		state_write_failed: 'Geri alma kaydı yazılamadı; işlem geri alındı.',
+		state_unreadable: 'Kayıt durumu okunamadı; işlem geri alındı.',
+		term_in_use: 'Oluşturulan grup terimi başka içerikte kullanılıyor; geri alma yapılmadı.'
 	};
 
 	var busy = false;
@@ -560,6 +571,131 @@
 			}
 			lock( true );
 			finish( feeLoop( 'deactivate_fees', 'mb-fee-deactivate-phrase', lastFeePublish.plan_digest, lastFeePublish.summary.deactivatable ) );
+		} );
+	}
+
+	/* ---------------- meslek grubu düzeltmesi (2026-12-09) ---------------- */
+	var lastGroupPreview = null;
+	var TYPE_LABELS = { sector: 'Grup', qualification: 'Yeterlilik', fee: 'Ücret' };
+
+	function groupText( v ) {
+		if ( v === null || v === undefined ) {
+			return '—';
+		}
+		if ( Array.isArray( v ) ) {
+			return v.join( ' + ' ) || '—';
+		}
+		if ( typeof v === 'object' ) {
+			return Object.keys( v ).map( function ( k ) {
+				var s = String( v[ k ] );
+				return k + ': ' + ( s.length > 40 ? s.substr( 0, 40 ) + '…' : ( s || '(boş)' ) );
+			} ).join( '; ' );
+		}
+		return String( v );
+	}
+
+	var previewGroupBtn = el( 'mb-preview-group-correction' );
+	if ( previewGroupBtn ) {
+		previewGroupBtn.addEventListener( 'click', function () {
+			if ( busy ) {
+				return;
+			}
+			lock( true );
+			post( 'preview_group_correction', {} ).then( function ( data ) {
+				lock( false );
+				var box = el( 'mb-group-correction-result' );
+				clear( box );
+				box.style.display = 'block';
+				el( 'mb-group-correction-confirm' ).style.display = 'none';
+				el( 'mb-group-rollback-confirm' ).style.display = 'none';
+				lastGroupPreview = null;
+				if ( ! data || data.ok !== true ) {
+					show( message( data && data.error_code ), 'error' );
+					( ( data && data.load_errors ) || [] ).forEach( function ( e ) {
+						line( box, '• ' + e, 'div' );
+					} );
+					return;
+				}
+				var s = data.summary;
+				line( box, 'Düzeltme ' + data.version + ': ' + s.total + ' satır — uygulanacak ' + s.ready + ', zaten düzeltilmiş ' + s.applied + ', engelli ' + s.blocked + '.' );
+				var table = document.createElement( 'table' );
+				table.className = 'widefat striped';
+				var head = document.createElement( 'tr' );
+				[ 'Tür', 'Kayıt ID', 'Kayıt', 'Eski', 'Yeni', 'Değişen alanlar', 'Durum', 'Taban hash (eski → yeni)', 'Yayın işareti' ].forEach( function ( h ) {
+					line( head, h, 'th' );
+				} );
+				var thead = document.createElement( 'thead' );
+				thead.appendChild( head );
+				table.appendChild( thead );
+				var tbody = document.createElement( 'tbody' );
+				data.rows.forEach( function ( r ) {
+					var tr = document.createElement( 'tr' );
+					line( tr, TYPE_LABELS[ r.type ] || r.type, 'td' );
+					line( tr, r.target_id ? String( r.target_id ) : ( r.action === 'create' ? 'yeni' : '—' ), 'td' );
+					line( tr, ( r.name ? r.name + ( r.level ? ' (Seviye ' + r.level + ')' : '' ) + ( r.code ? ' — ' + r.code : '' ) + ' · ' : '' ) + r.source_key, 'td' );
+					line( tr, groupText( r.from ), 'td' );
+					line( tr, groupText( r.to ), 'td' );
+					line( tr, r.changed_fields && r.changed_fields.length ? r.changed_fields.join( ', ' ) : '—', 'td' );
+					line( tr, r.status_label + ( r.blocker ? ' (engel)' : '' ), 'td' );
+					line( tr, ( r.stored_hash || '—' ) + ' → ' + ( r.new_hash || '—' ), 'td' );
+					line( tr, r.marker_rebind === true ? 'yeni özete bağlanır' : ( r.marker_rebind === false ? 'değişmez' : '—' ), 'td' );
+					tbody.appendChild( tr );
+				} );
+				table.appendChild( tbody );
+				box.appendChild( table );
+				if ( data.apply_phrase ) {
+					lastGroupPreview = data;
+					el( 'mb-group-apply-phrase-hint' ).textContent = data.apply_phrase;
+					el( 'mb-group-apply-phrase' ).value = '';
+					el( 'mb-group-correction-confirm' ).style.display = 'block';
+				} else if ( s.blocked > 0 ) {
+					show( 'Engelli kayıt var; düzeltme uygulanmaz. Engeli giderip yeniden önizleyin.', 'warning' );
+				}
+				if ( data.rollback && data.rollback.available ) {
+					line( box, 'Geri alınabilir son düzeltme: ' + data.rollback.rows.length + ' kayıt, değişmiş ' + data.rollback.blocked + '.' );
+					if ( data.rollback_phrase ) {
+						lastGroupPreview = lastGroupPreview || data;
+						el( 'mb-group-rollback-phrase-hint' ).textContent = data.rollback_phrase;
+						el( 'mb-group-rollback-phrase' ).value = '';
+						el( 'mb-group-rollback-confirm' ).style.display = 'block';
+					}
+				}
+			} );
+		} );
+	}
+
+	function groupFinish( data, okText ) {
+		if ( ! data || ! data.ok ) {
+			show( message( data && data.error_code ), 'error' );
+			return data;
+		}
+		show( okText + ' İşlenen kayıt: ' + data.processed + '.', 'success' );
+		return data;
+	}
+
+	var startGroupApply = el( 'mb-start-group-apply' );
+	if ( startGroupApply ) {
+		startGroupApply.addEventListener( 'click', function () {
+			if ( busy || ! lastGroupPreview || ! lastGroupPreview.apply_phrase ) {
+				return;
+			}
+			lock( true );
+			finish( post( 'apply_group_correction', { plan_digest: lastGroupPreview.plan_digest, confirm_phrase: el( 'mb-group-apply-phrase' ).value } ).then( function ( data ) {
+				return groupFinish( data, 'Grup düzeltmesi uygulandı.' );
+			} ) );
+		} );
+	}
+
+	var startGroupRollback = el( 'mb-start-group-rollback' );
+	if ( startGroupRollback ) {
+		startGroupRollback.addEventListener( 'click', function () {
+			if ( busy || ! lastGroupPreview || ! lastGroupPreview.rollback_phrase ) {
+				return;
+			}
+			lock( true );
+			finish( post( 'rollback_group_correction', { rollback_digest: lastGroupPreview.rollback.rollback_digest, confirm_phrase: el( 'mb-group-rollback-phrase' ).value } ).then( function ( data ) {
+				return groupFinish( data, 'Grup düzeltmesi geri alındı.' );
+			} ) );
 		} );
 	}
 

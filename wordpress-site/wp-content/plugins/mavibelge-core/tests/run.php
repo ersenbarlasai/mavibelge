@@ -1022,8 +1022,8 @@ $fx_sector_no_image = array(
 	'source' => array( 'file' => 'tanitim-site/assets/data/sectors.js', 'sha256' => 'c28688d352aa5c77cd2082581cd9111c3a89f3766353d3cdd5090c42cc5e53e1' ),
 );
 $fx_qualification = array(
-	'schema_version' => '2.0.0', 'source_key' => 'qualification:10UY0002-3/03', 'source_index' => 0, 'code' => '10UY0002-3/03', 'name' => 'Makine Bakımcı',
-	'level' => 3, 'sector_slug' => 'makine', 'revision' => '03', 'has_revision' => true,
+	'schema_version' => '3.0.0', 'source_key' => 'qualification:10UY0002-3/03', 'source_index' => 0, 'code' => '10UY0002-3/03', 'name' => 'Makine Bakımcı',
+	'level' => 3, 'sector_slugs' => array( 'makine' ), 'revision' => '03', 'has_revision' => true,
 	'matches_legacy_revision_required_format' => true, 'planned_record_status' => 'active',
 	'source' => array( 'file' => 'tanitim-site/assets/data/qualifications.js', 'sha256' => '649deee25873e91242649861691dd320afb92d7d154d05437f716676c594bd4a' ),
 );
@@ -1509,7 +1509,7 @@ mb_test(
 mb_test(
 	'record validator 16/20 ek: yeterlilik projeksiyonu anahtarları QUALIFICATION_FIELDS ile TAM eşit',
 	( function () use ( $fx_qualification ) {
-		$fields = array_keys( MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_id' => 42 ) )['fields'] );
+		$fields = array_keys( MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_ids' => array( 42 ) ) )['fields'] );
 		$expected = MaviBelge_Core_Import_Managed_Fields::QUALIFICATION_FIELDS;
 		sort( $fields );
 		sort( $expected );
@@ -1559,7 +1559,7 @@ $mb_real_sectors  = json_decode( file_get_contents( $mb_manifest_dir . '/sectors
 $mb_real_quals    = json_decode( file_get_contents( $mb_manifest_dir . '/qualifications.manifest.json' ), true );
 $mb_real_fees     = json_decode( file_get_contents( $mb_manifest_dir . '/fees.manifest.json' ), true );
 
-mb_test( 'record validator 18/20: gerçek sectors.manifest.json TAM 14 kayıt taşıyor', 14 === count( $mb_real_sectors['records'] ) );
+mb_test( 'record validator 18/20: gerçek sectors.manifest.json TAM 15 kayıt taşıyor (2026-12-09: 14 kaynak + düzeltme katmanının eklediği Elektrik; Enerji görseli Elektrik\'e taşındı)', 15 === count( $mb_real_sectors['records'] ) );
 mb_test( 'record validator 18/20 ek: gerçek qualifications.manifest.json TAM 83 kayıt taşıyor', 83 === count( $mb_real_quals['records'] ) );
 mb_test( 'record validator 18/20 ek: gerçek fees.manifest.json TAM 103 kayıt taşıyor', 103 === count( $mb_real_fees['records'] ) );
 
@@ -1599,7 +1599,7 @@ mb_test(
 
 // 19. Gerçek 4 görselsiz sektör doğru ayrılır (belgede önceki "5" düzeltildi).
 mb_test(
-	'record validator 19/20: gerçek manifestte TAM 4 görselsiz sektör var (is-makineleri, plastik, mobilya, guzellik-sac-bakim)',
+	'record validator 19/20: gerçek manifestte TAM 5 görselsiz sektör var (is-makineleri, plastik, mobilya, guzellik-sac-bakim, enerji) (2026-12-09: 14 kaynak + düzeltme katmanının eklediği Elektrik; Enerji görseli Elektrik\'e taşındı)',
 	( function () use ( $mb_real_sectors ) {
 		$noImage = array_values( array_filter( $mb_real_sectors['records'], function ( $r ) {
 			return '' === $r['image'];
@@ -1608,8 +1608,8 @@ mb_test(
 			return $r['slug'];
 		}, $noImage );
 		sort( $slugs );
-		$expected = array( 'guzellik-sac-bakim', 'is-makineleri', 'mobilya', 'plastik' );
-		return 4 === count( $noImage ) && $slugs === $expected;
+		$expected = array( 'enerji', 'guzellik-sac-bakim', 'is-makineleri', 'mobilya', 'plastik' );
+		return 5 === count( $noImage ) && $slugs === $expected;
 	} )()
 );
 
@@ -1858,7 +1858,7 @@ mb_test(
 mb_test(
 	'son kapanış 8/15 ek: yeterlilik current_managed_fields.level STRING ("3") -> invalid_target_state',
 	( function () use ( $fx_qualification ) {
-		$currentFields = MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_id' => 42 ) )['fields'];
+		$currentFields = MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_ids' => array( 42 ) ) )['fields'];
 		$hash = MaviBelge_Core_Import_Hash::hash( $currentFields );
 		$currentFields['level'] = '3';
 		$lookup = array( 'qualification:10UY0002-3/03' => array( 'target_found' => true, 'target_id' => 900, 'target_type_matches' => true, 'has_source_key_marker' => true, 'last_applied_hash' => $hash, 'current_managed_fields' => $currentFields ) );
@@ -2303,7 +2303,7 @@ mb_test(
 	empty( MaviBelge_Core_Import_Record_Validator::check_batch_positional_integrity( $mb_real_fees['records'], 'fees' ) )
 );
 mb_test(
-	'nokta 9/10 ek: gerçek TAM manifest (14+83+103) plan()\'a verilince üst-seviye pozisyon/provenance hatası ÜRETMEZ',
+	'nokta 9/10 ek: gerçek TAM manifest (15+83+103) plan()\'a verilince üst-seviye pozisyon/provenance hatası ÜRETMEZ',
 	( function () use ( $mb_real_sectors, $mb_real_quals, $mb_real_fees ) {
 		$plan = MaviBelge_Core_Import_Dry_Run_Planner::plan(
 			array( 'sectors' => $mb_real_sectors['records'], 'qualifications' => $mb_real_quals['records'], 'fees' => $mb_real_fees['records'] ),
@@ -2313,7 +2313,7 @@ mb_test(
 		// Bağımlılık haritası boş olduğundan bloklu kayıtlar beklenir —
 		// yalnız üst-seviye `errors`'ın BOŞ kaldığı (pozisyon/provenance
 		// kapısının reddetmediği) kanıtlanır.
-		return empty( $plan['errors'] ) && 200 === $plan['summary']['total'];
+		return empty( $plan['errors'] ) && 201 === $plan['summary']['total'];
 	} )()
 );
 
@@ -2807,11 +2807,11 @@ mb_test(
 
 // Yeterlilik kurucusu.
 $mb_raw_qual = array( 'title' => 'Makine Bakımcı', 'myk_code' => '10UY0002-3/03', 'level' => '3', 'revision' => '03', 'record_status' => 'active', 'sector_term_ids' => array( 501 ) );
-mb_test( 'Son Kapanış yeterlilik 1: geçerli ham değerler -> tipli alanlar', array( 'title' => 'Makine Bakımcı', 'myk_code' => '10UY0002-3/03', 'level' => 3, 'revision' => '03', 'record_status' => 'active', 'sector_term_id' => 501 ) === $mb_repo::qualification_fields_from_raw( $mb_raw_qual ) );
+mb_test( 'Son Kapanış yeterlilik 1: geçerli ham değerler -> tipli alanlar', array( 'title' => 'Makine Bakımcı', 'myk_code' => '10UY0002-3/03', 'level' => 3, 'revision' => '03', 'record_status' => 'active', 'sector_term_ids' => array( 501 ) ) === $mb_repo::qualification_fields_from_raw( $mb_raw_qual ) );
 foreach ( array( 'title', 'myk_code', 'revision', 'record_status' ) as $mb_field ) {
 	mb_test( "Son Kapanış yeterlilik 2/{$mb_field}: array/object -> null", null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( $mb_field => array( 'x' ) ) ) ) && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( $mb_field => new stdClass() ) ) ) );
 }
-mb_test( 'Son Kapanış yeterlilik 3: 0 / 2+ / bozuk sektör terim ID -> null (ilk terim keyfî seçilmez)', null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array() ) ) ) && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array( 501, 502 ) ) ) ) && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array( 'abc' ) ) ) ) && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array( 0 ) ) ) ) );
+mb_test( 'Son Kapanış yeterlilik 3: 0 / yinelenen / bozuk sektör terim ID -> null; 2026-12-09: 2+ geçerli ID sıralı liste (meslek birden çok tarife grubunda)', array( 501, 502 ) === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array( 502, 501 ) ) ) )['sector_term_ids'] && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array( 501, 501 ) ) ) ) && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array() ) ) ) && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array( 'abc' ) ) ) ) && null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'sector_term_ids' => array( 0 ) ) ) ) );
 mb_test( 'Son Kapanış yeterlilik 4: taşan level ("999999999999999999999999") -> null', null === $mb_repo::qualification_fields_from_raw( array_merge( $mb_raw_qual, array( 'level' => '999999999999999999999999' ) ) ) );
 
 // Ücret kurucusu — GERÇEK fixture'dan türetilmiş temiz current alanların
@@ -2929,7 +2929,7 @@ foreach ( array( 'int 0' => 0, '"0"' => '0', '"-1"' => '-1', '"1.0"' => '1.0', '
  * aşağıda servis testleri için tanımlanacaktır). --- */
 $mb6b2_real_load = MaviBelge_Core_Import_Manifest_Loader::load_all();
 mb_test( 'Faz 6B2 loader 1: gerçek üç manifest dosyası başarıyla yüklenir', $mb6b2_real_load['ok'] );
-mb_test( 'Faz 6B2 loader 2: sectors tam 14 kayıt', $mb6b2_real_load['ok'] && 14 === count( $mb6b2_real_load['manifest']['sectors'] ) );
+mb_test( 'Faz 6B2 loader 2: sectors tam 15 kayıt (2026-12-09: 14 kaynak + düzeltme katmanının eklediği Elektrik; Enerji görseli Elektrik\'e taşındı)', $mb6b2_real_load['ok'] && 15 === count( $mb6b2_real_load['manifest']['sectors'] ) );
 mb_test( 'Faz 6B2 loader 3: qualifications tam 83 kayıt', $mb6b2_real_load['ok'] && 83 === count( $mb6b2_real_load['manifest']['qualifications'] ) );
 mb_test( 'Faz 6B2 loader 4: fees tam 103 kayıt', $mb6b2_real_load['ok'] && 103 === count( $mb6b2_real_load['manifest']['fees'] ) );
 mb_test( 'Faz 6B2 loader 5: kayıtlar filtrelenmeden/yeniden sıralanmadan verilir — ilk sektörün source_key\'i "sector:makine"', $mb6b2_real_load['ok'] && isset( $mb6b2_real_load['manifest']['sectors'][0]['source_key'] ) && 'sector:makine' === $mb6b2_real_load['manifest']['sectors'][0]['source_key'] );
@@ -2952,7 +2952,7 @@ function mb6b2_write_fixture_envelope( $dir, array $overrides = array() ) {
 	$sha  = str_repeat( 'a', 64 );
 	$base = array(
 		'sector'        => array( 'schema_version' => '2.0.0', 'record_type' => 'sector', 'count' => 0, 'source' => array( 'file' => 'x', 'sha256' => $sha ), 'notes' => array(), 'records' => array() ),
-		'qualification' => array( 'schema_version' => '2.0.0', 'record_type' => 'qualification', 'count' => 0, 'source' => array( 'file' => 'x', 'sha256' => $sha ), 'notes' => array(), 'records' => array() ),
+		'qualification' => array( 'schema_version' => '3.0.0', 'record_type' => 'qualification', 'count' => 0, 'source' => array( 'file' => 'x', 'sha256' => $sha ), 'notes' => array(), 'records' => array() ),
 		'fee'           => array( 'schema_version' => '2.0.0', 'record_type' => 'fee', 'count' => 0, 'source' => array( 'file' => 'x', 'sha256' => $sha ), 'counts' => array(), 'records' => array() ),
 	);
 	foreach ( MaviBelge_Core_Import_Manifest_Loader::FILES as $type => $filename ) {
@@ -3059,7 +3059,7 @@ function mb6b2_valid_sector_envelope() {
 }
 function mb6b2_valid_qualification_envelope() {
 	$sha = str_repeat( 'e', 64 );
-	return array( 'schema_version' => '2.0.0', 'record_type' => 'qualification', 'count' => 0, 'source' => array( 'file' => 'tanitim-site/assets/data/qualifications.js', 'sha256' => $sha ), 'notes' => array(), 'records' => array() );
+	return array( 'schema_version' => '3.0.0', 'record_type' => 'qualification', 'count' => 0, 'source' => array( 'file' => 'tanitim-site/assets/data/qualifications.js', 'sha256' => $sha ), 'notes' => array(), 'records' => array() );
 }
 function mb6b2_valid_fee_envelope() {
 	$sha = str_repeat( 'f', 64 );
@@ -3189,10 +3189,10 @@ mb6b2_write_fixture_envelope(
 			),
 		),
 		'qualification' => array(
-			'schema_version' => '2.0.0', 'record_type' => 'qualification', 'count' => 1,
+			'schema_version' => '3.0.0', 'record_type' => 'qualification', 'count' => 1,
 			'source' => array( 'file' => 'tanitim-site/assets/data/qualifications.js', 'sha256' => $mb6b2_sha_b ), 'notes' => array(),
 			'records' => array(
-				array( 'schema_version' => '2.0.0', 'source_key' => 'qualification:10UY0002-3/03', 'source_index' => 0, 'code' => '10UY0002-3/03', 'name' => 'Test Q', 'level' => 3, 'sector_slug' => 'test-a', 'revision' => '03', 'has_revision' => true, 'matches_legacy_revision_required_format' => true, 'planned_record_status' => 'active', 'source' => array( 'file' => 'tanitim-site/assets/data/qualifications.js', 'sha256' => $mb6b2_sha_b ) ),
+				array( 'schema_version' => '3.0.0', 'source_key' => 'qualification:10UY0002-3/03', 'source_index' => 0, 'code' => '10UY0002-3/03', 'name' => 'Test Q', 'level' => 3, 'sector_slugs' => array( 'test-a' ), 'revision' => '03', 'has_revision' => true, 'matches_legacy_revision_required_format' => true, 'planned_record_status' => 'active', 'source' => array( 'file' => 'tanitim-site/assets/data/qualifications.js', 'sha256' => $mb6b2_sha_b ) ),
 			),
 		),
 		'fee'           => array(
@@ -3387,7 +3387,10 @@ $mb_nk = 'MaviBelge_Core_Import_WordPress_Target_Repository';
 mb_test( 'doğal anahtar: source_key ayrıştırma (sektör slug / MYK kodu / ücret üçlüsü)',
 	array( 'slug' => 'makine' ) === $mb_nk::natural_key_from_source_key( 'sector', 'sector:makine' )
 	&& array( 'code' => '10UY0002-3/03' ) === $mb_nk::natural_key_from_source_key( 'qualification', 'qualification:10UY0002-3/03' )
-	&& array( 'sector_slug' => 'guzellik-sac-bakim', 'level' => '4', 'profession_slug' => 'guzellik-uzmani' ) === $mb_nk::natural_key_from_source_key( 'fee', 'fee:guzellik-sac-bakim:4:guzellik-uzmani' ) );
+	&& array( 'sector_slug' => 'guzellik-sac-bakim', 'sector_slugs' => array( 'guzellik-sac-bakim' ), 'level' => '4', 'profession_slug' => 'guzellik-uzmani' ) === $mb_nk::natural_key_from_source_key( 'fee', 'fee:guzellik-sac-bakim:4:guzellik-uzmani' )
+	// 2026-12-09: grubu düzeltilen ücretin doğal anahtarı eski (kimlik) + yeni grubu tarar; kayıtlı olmayan anahtar için istisna yok.
+	&& array( 'sector_slug' => 'enerji', 'sector_slugs' => array( 'enerji', 'elektrik' ), 'level' => '3', 'profession_slug' => 'elektrik-tesisatcisi' ) === $mb_nk::natural_key_from_source_key( 'fee', 'fee:enerji:3:elektrik-tesisatcisi' )
+	&& array( 'sector_slug' => 'enerji', 'sector_slugs' => array( 'enerji' ), 'level' => '3', 'profession_slug' => 'buhar-kazani-operatoru' ) === $mb_nk::natural_key_from_source_key( 'fee', 'fee:enerji:3:buhar-kazani-operatoru' ) );
 mb_test( 'doğal anahtar: geçersiz/yanlış aileli source_key -> null (fail-closed)', null === $mb_nk::natural_key_from_source_key( 'sector', 'fee:x:3:y' ) && null === $mb_nk::natural_key_from_source_key( 'fee', 'fee:x:9:y' ) && null === $mb_nk::natural_key_from_source_key( 'unknown', 'sector:x' ) && null === $mb_nk::natural_key_from_source_key( 'sector', array( 'sector:x' ) ) );
 foreach ( array(
 	'boş marker (sanitize sonucu boşalmış)' => array( '', 'unmanaged' ),
@@ -3471,7 +3474,7 @@ mb_test( 'yük: her post_meta anahtarı mb_ucret şemasında tanımlı; system_m
 mb_test( 'yük: geçerli sektör ve yeterlilik de kabul edilir',
 	( function () use ( $fx_sector_no_image, $fx_qualification ) {
 		$s = MaviBelge_Core_Import_Managed_Fields::project_sector( $fx_sector_no_image, array() )['fields'];
-		$q = MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_id' => 501 ) )['fields'];
+		$q = MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_ids' => array( 501 ) ) )['fields'];
 		$rs = MaviBelge_Core_Import_Write_Payload::prepare( 'sector', $s, 'sector:is-makineleri', MaviBelge_Core_Import_Hash::hash( $s ) );
 		$rq = MaviBelge_Core_Import_Write_Payload::prepare( 'qualification', $q, 'qualification:10UY0002-3/03', MaviBelge_Core_Import_Hash::hash( $q ) );
 		return $rs['ok'] && $rq['ok'] && array( 501 ) === $rq['payload']['terms']['mb_sektor'] && '3' === $rq['payload']['post_meta']['_mb_level'] && 'sector:is-makineleri' === $rs['payload']['term_meta']['_mb_import_source_key'];
@@ -4140,7 +4143,7 @@ $m6_expect = function ( $type ) {
 	sort( $k );
 	return $k;
 };
-$m6_qfields = MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_id' => 5 ) )['fields'];
+$m6_qfields = MaviBelge_Core_Import_Managed_Fields::project_qualification( $fx_qualification, array( 'sector_term_ids' => array( 5 ) ) )['fields'];
 $m6_ffields = MaviBelge_Core_Import_Managed_Fields::project_fee( $fx_fee_without_code, array(), MaviBelge_Core_Import_Record_Validator::validate_fee( $fx_fee_without_code )['normalized_price_options'] )['fields'];
 mb_test( '6B3 adapter: MANAGED_POST_META (yönetilmeyen alan parmak izinin dışladığı liste) yükün yazdığı meta anahtarlarıyla BİREBİR aynı (yeterlilik + ücret)',
 	$m6_expect( 'qualification' ) === $m6_payload_keys( 'qualification', $m6_qfields, $fx_qualification['source_key'] ) && $m6_expect( 'fee' ) === $m6_payload_keys( 'fee', $m6_ffields, $fx_fee_without_code['source_key'] ) );

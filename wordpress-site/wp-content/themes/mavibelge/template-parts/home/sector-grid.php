@@ -27,7 +27,8 @@ if ( taxonomy_exists( 'mb_sektor' ) ) {
 	<div class="container">
 		<?php get_template_part( 'template-parts/components/section-heading', null, array(
 			'title'       => __( 'Yetkilendirilmiş Sektörler', 'mavibelge' ),
-			'description' => __( 'MYK tarafından yetkilendirildiğimiz sektörlerin tamamında sınav ve belgelendirme hizmeti veriyoruz.', 'mavibelge' ),
+			// 2026-12-09: gruplar fiyat tarifesindeki gruplardır (MYK'nın resmî sektör sınıflaması değil); metin bunu iddia etmez.
+			'description' => __( 'Fiyat tarifemizdeki meslek gruplarına göre düzenlenmiş tüm mesleklerde sınav ve belgelendirme hizmeti veriyoruz.', 'mavibelge' ),
 		) ); ?>
 
 		<?php if ( ! empty( $terms ) ) : ?>

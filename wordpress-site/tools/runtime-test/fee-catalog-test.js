@@ -132,8 +132,8 @@ async function publishMode() {
 	check('dağıtım: manifest dizini yok -> catalog_manifests_unavailable, üç katalog dosyası adıyla; DB DEĞİŞMEDİ',
 		M.no_dir.preview_error === 'catalog_manifests_unavailable' && REQ.slice(0, 3).every((f) => errHas(M.no_dir, f)) && M.no_dir.db_unchanged && !M.no_dir.path_leak, JSON.stringify(M.no_dir));
 	const P = fx.package;
-	check('dağıtım paketi (dist-packages zip, açılmış): önizleme gerçek data/content ile AYNI özet ve sayılar; content/ yalnız 4 JSON + index.php; kök .htaccess + index.php',
-		P && P.ok === true && P.same_digest && P.same_summary && JSON.stringify(P.content_files.slice().sort()) === JSON.stringify(REQ.concat(['index.php']).sort())
+	check('dağıtım paketi (dist-packages zip, açılmış): önizleme gerçek data/content ile AYNI özet ve sayılar; content/ yalnız 4 JSON + tarife grup düzeltme belgesi (2026-12-09) + index.php; kök .htaccess + index.php',
+		P && P.ok === true && P.same_digest && P.same_summary && JSON.stringify(P.content_files.slice().sort()) === JSON.stringify(REQ.concat(['tariff-group-corrections.json', 'index.php']).sort())
 		&& JSON.stringify(P.root_files.slice().sort()) === JSON.stringify(['.htaccess', 'content', 'index.php']), JSON.stringify(P));
 	const I = fx.preview.inventory;
 	check('envanter (gerçek DB): sitede 103 ücret kaydı, ziyaretçiye görünen 2, manifest dışı 0; fark nedeni yok (publish_gap hepsi 0), yayındaki bekletilen 0',
@@ -217,6 +217,15 @@ async function publishMode() {
 	check('seviye filtresi (4): yalnız seviye 4, sayı kaynakla aynı', lvl4.rows.length === pubRecs.filter((f) => f.level === 4).length && lvl4.rows.every((r) => r.level === '4'), lvl4.rows.length);
 	const combo = await crawl(page, { mb_sector: 'is-makineleri', mb_level: '3' });
 	check('birleşik filtre (iş makineleri + seviye 3) kaynakla aynı', combo.rows.length === pubRecs.filter((f) => f.sector_slug === 'is-makineleri' && f.level === 3).length, combo.rows.length);
+	// 2026-12-09 tarife grubu düzeltmesi: liman meslekleri Lojistik'te, elektrik meslekleri Elektrik'te; filtre başka grubun ücretini sızdırmaz.
+	const names = (rows) => rows.map((r) => r.name);
+	const isMak = await crawl(page, { mb_sector: 'is-makineleri' });
+	const loj = await crawl(page, { mb_sector: 'lojistik' });
+	const elek = await crawl(page, { mb_sector: 'elektrik' });
+	const ener = await crawl(page, { mb_sector: 'enerji' });
+	check('tarife grubu: İş Makineleri filtresinde liman/MHC mesleği YOK; İş Makineleri Grubu Mobil Vinç VAR; sayı kaynakla aynı', isMak.rows.length === pubRecs.filter((f) => f.sector_slug === 'is-makineleri').length && !names(isMak.rows).some((n) => /Liman|Terminal Çekici|MHC/.test(n)) && names(isMak.rows).includes('Mobil Vinç Operatörü (İş Makineleri Grubu)'), JSON.stringify(names(isMak.rows)));
+	check('tarife grubu: Lojistik filtresinde liman meslekleri + MHC Mobil Vinç; İş Makineleri Grubu Mobil Vinç YOK; sayı kaynakla aynı', loj.rows.length === pubRecs.filter((f) => f.sector_slug === 'lojistik').length && names(loj.rows).includes('Mobil Vinç Operatörü (MHC, Sahil ve Gemi Vinci)') && names(loj.rows).some((n) => /Liman/.test(n)) && !names(loj.rows).includes('Mobil Vinç Operatörü (İş Makineleri Grubu)'), JSON.stringify(names(loj.rows)));
+	check('tarife grubu: Elektrik filtresinde 5 elektrik ücreti, sektör adı "Elektrik"; Enerji filtresinde yalnız kazan/kızgın yağ (elektrik YOK)', elek.rows.length === pubRecs.filter((f) => f.sector_slug === 'elektrik').length && elek.rows.length === 5 && elek.rows.every((r) => r.sector === 'Elektrik') && ener.rows.length === pubRecs.filter((f) => f.sector_slug === 'enerji').length && !names(ener.rows).some((n) => /Elektri/.test(n)), JSON.stringify([names(elek.rows), names(ener.rows)]));
 	const noSector = await get(pageUrl(page, { mb_sector: 'yok-boyle-sektor' }));
 	check('var olmayan sektör -> sıfır satır + "bulunamadı" mesajı (tüm liste gösterilmez)', parseTable(noSector.body).length === 0 && /Aramanızla eşleşen bir ücret kaydı bulunamadı/.test(dec(noSector.body)));
 
@@ -266,7 +275,7 @@ async function publishMode() {
 			addVisible: getComputedStyle(document.querySelector('.mavibelge-core-add-price-row')).display !== 'none', minInput: !!document.querySelector('[name=_mb_min_amount_kurus]') }; })()`);
 		check('admin: Bağlı Yeterlilik aranabilir <select> (meslek — MYK kodu — seviye), arama kutusu JS ile görünür; 83 yeterlilik + Bağlantısız',
 			ui.qTag === 'SELECT' && /^Güzellik Uzmanı — 16UY0244-4\/02 — Seviye 4$/.test(ui.qSel) && ui.qCount === 84 && ui.filterVisible, JSON.stringify(ui));
-		check('admin: Sektör <select> 14 gerçek sektör + "seçin" (değer slug: guzellik-sac-bakim)', ui.sTag === 'SELECT' && ui.sCount === 15 && ui.sVal === 'guzellik-sac-bakim', JSON.stringify(ui));
+		check('admin: Sektör <select> 15 gerçek sektör + "seçin" (değer slug: guzellik-sac-bakim)', ui.sTag === 'SELECT' && ui.sCount === 16 && ui.sVal === 'guzellik-sac-bakim', JSON.stringify(ui));
 		check('admin: KDV oranı alanı 20 (kayıtta yok -> varsayılan), max 100; KDV dahil işaretli; basım ücreti 1.500,00; Min./Maks. elle girilemez',
 			ui.vat === '20' && ui.vatMax === '100' && ui.vatInc && ui.cert === '1.500,00' && !ui.minInput && ui.minmax, JSON.stringify(ui));
 		check('admin: ziyaretçi açıklaması önizlemesi standart cümle', ui.stmt && ui.stmt.indexOf(STATEMENT) !== -1, ui.stmt);
