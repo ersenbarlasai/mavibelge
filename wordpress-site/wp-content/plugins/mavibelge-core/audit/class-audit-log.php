@@ -53,6 +53,9 @@ class MaviBelge_Core_Audit_Log {
 	// Faz 15: ücret kayıtlarının ayrı, onaylı toplu yayını / geri alınması (run'a bağlı değildir; context yalnız source_key/tür/hedef/özet).
 	const EVENT_IMPORT_FEES_ACTIVATED     = 'import_fees_activated';
 	const EVENT_IMPORT_FEES_DEACTIVATED   = 'import_fees_deactivated';
+	// 2026-12-09: meslek grubu (tarife grubu) düzeltmesi — yalnız grup alanları; run'a bağlı değildir.
+	const EVENT_IMPORT_GROUP_CORRECTION_APPLIED     = 'import_group_correction_applied';
+	const EVENT_IMPORT_GROUP_CORRECTION_ROLLED_BACK = 'import_group_correction_rolled_back';
 
 	/** Faz 6B4 — sektör görsel eşlemesi değişti (context: eski/yeni map digest'i + değişen slug adları; dosya yolu YOK). */
 	const EVENT_IMPORT_IMAGE_MAP_CHANGED  = 'import_image_map_changed';

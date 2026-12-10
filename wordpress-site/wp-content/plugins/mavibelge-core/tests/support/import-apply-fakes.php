@@ -44,9 +44,11 @@ class MB_Fake_World {
 	public $unlinkFails = false;
 	/** Faz 6B4 — plan snapshot satırları: run id => seq => item. */
 	public $planItems   = array();
+	/** 2026-12-09 — option tablosu (DB'de; transaction ile geri alınır): ad => değer. */
+	public $options     = array();
 
 	public function state() {
-		return array( $this->terms, $this->posts, $this->runs, $this->items, $this->audit, $this->nextRunId, $this->nextItemId, $this->planItems, $this->logoAttachments );
+		return array( $this->terms, $this->posts, $this->runs, $this->items, $this->audit, $this->nextRunId, $this->nextItemId, $this->planItems, $this->logoAttachments, $this->options );
 	}
 
 	/** Geri yükleme; 'external' işaretli kayıtlar (başka bir bağlantının transaction DIŞI yazımı simülasyonu) korunur. */
@@ -57,7 +59,7 @@ class MB_Fake_World {
 				return ! empty( $t['external'] );
 			}
 		);
-		list( $this->terms, $this->posts, $this->runs, $this->items, $this->audit, $this->nextRunId, $this->nextItemId, $this->planItems, $this->logoAttachments ) = $s;
+		list( $this->terms, $this->posts, $this->runs, $this->items, $this->audit, $this->nextRunId, $this->nextItemId, $this->planItems, $this->logoAttachments, $this->options ) = $s;
 		$this->terms = $this->terms + $externalTerms;
 	}
 
@@ -212,6 +214,8 @@ class MB_Fake_World_Repository implements MaviBelge_Core_Import_Target_Repositor
 						'sector_term_ids' => isset( $p['terms']['mb_sektor'] ) ? $p['terms']['mb_sektor'] : array(),
 					)
 				);
+				// 2026-12-09: gerçek repository ile AYNI eski (tek sector_term_id) hash geçiş kuralı.
+				$hash['value'] = $R::effective_qualification_last_applied_hash( $hash['value'], $fields );
 			} else {
 				$raw = array( 'title' => $p['title'] );
 				$map = array(
@@ -275,7 +279,7 @@ class MB_Fake_World_Repository implements MaviBelge_Core_Import_Target_Repositor
 			}
 		} else {
 			foreach ( $this->w->posts_of_type( 'mb_ucret', true ) as $id => $p ) {
-				if ( $this->meta( $p, '_mb_sector_slug' ) === $key['sector_slug'] && $this->meta( $p, '_mb_level' ) === $key['level']
+				if ( in_array( $this->meta( $p, '_mb_sector_slug' ), $key['sector_slugs'], true ) && $this->meta( $p, '_mb_level' ) === $key['level']
 					&& MaviBelge_Core_Import_Record_Validator::profession_slug( $this->meta( $p, '_mb_profession_name' ) ) === $key['profession_slug'] ) {
 					$ids[] = $id;
 				}

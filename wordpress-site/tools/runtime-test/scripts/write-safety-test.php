@@ -259,7 +259,7 @@ foreach ( $M['fees'] as $rec ) {
 $t( "yük (gerçek manifest): {$checked}/103 ücret yükünün tüm post_meta değerleri kayıtlı sanitize yolundan değişmeden geçer (kuruş x100 yok)", $allOk && 103 === $checked, '' );
 $qOk = 0;
 foreach ( $M['qualifications'] as $rec ) {
-	$f = MaviBelge_Core_Import_Managed_Fields::project_qualification( $rec, array( 'sector_term_id' => $tid ) )['fields'];
+	$f = MaviBelge_Core_Import_Managed_Fields::project_qualification( $rec, array( 'sector_term_ids' => array( $tid ) ) )['fields'];
 	$p = MaviBelge_Core_Import_Write_Payload::prepare( 'qualification', $f, $rec['source_key'], MaviBelge_Core_Import_Hash::hash( $f ) );
 	if ( $p['ok'] && array() === $idempotent( $p['payload']['post_meta'], 'post', 'mb_yeterlilik' ) ) {
 		$qOk++;
@@ -274,7 +274,7 @@ foreach ( $M['sectors'] as $rec ) {
 		$sOk++;
 	}
 }
-$t( "yük (gerçek manifest): {$sOk}/14 sektör yükünün term_meta değerleri sanitize'dan değişmeden geçer", 14 === $sOk, '' );
+$t( "yük (gerçek manifest): {$sOk}/15 sektör yükünün term_meta değerleri sanitize'dan değişmeden geçer", 15 === $sOk, '' );
 
 // Temizlik (yalnız bu testin oluşturduğu kayıtlar) + doğrulama.
 foreach ( $createdPosts as $pid ) {

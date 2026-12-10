@@ -133,8 +133,8 @@ $b4_real = json_decode( (string) file_get_contents( dirname( __DIR__, 5 ) . '/da
 $b4_real_sources = is_array( $b4_real ) ? $B4_SI::required_image_sources( $b4_real['records'] ) : array();
 $b4_real_slugs   = array_keys( $b4_real_sources );
 sort( $b4_real_slugs );
-mb_test( '6B4 görsel-map: GERÇEK sectors.manifest.json\'dan tam olarak 10 görselli sektör türetilir (makine, metalurji, metal, lojistik, enerji, cam, tekstil, insaat, maden, mermer)',
-	array( 'cam', 'enerji', 'insaat', 'lojistik', 'maden', 'makine', 'mermer', 'metal', 'metalurji', 'tekstil' ) === $b4_real_slugs );
+mb_test( '6B4 görsel-map: GERÇEK sectors.manifest.json\'dan tam olarak 10 görselli sektör türetilir (makine, metalurji, metal, lojistik, elektrik, cam, tekstil, insaat, maden, mermer; 2026-12-09: elektrikçi görseli Enerji\'den Elektrik\'e)',
+	array( 'cam', 'elektrik', 'insaat', 'lojistik', 'maden', 'makine', 'mermer', 'metal', 'metalurji', 'tekstil' ) === $b4_real_slugs );
 mb_test( '6B4 görsel-map: gerçek manifestte 10 sektör 9 benzersiz kaynak görsele bağlı; maden ve mermer AYNI kaynağı paylaşır',
 	9 === count( array_unique( array_values( $b4_real_sources ) ) ) && $b4_real_sources['maden'] === $b4_real_sources['mermer'] );
 
@@ -153,7 +153,8 @@ mb_test( '6B4 çözümleme: string/float/negatif ID hiçbir kaynaktan kabul edil
 
 $b4_real_dir            = dirname( __DIR__, 5 ) . '/data/content';
 $b4_real_sector_records = json_decode( (string) file_get_contents( $b4_real_dir . '/sectors.manifest.json' ), true )['records'];
-$b4_real_full_map       = array( 'makine' => 1001, 'metalurji' => 1002, 'metal' => 1003, 'lojistik' => 1004, 'enerji' => 1005, 'cam' => 1006, 'tekstil' => 1007, 'insaat' => 1008, 'maden' => 1009, 'mermer' => 1009 );
+// 2026-12-09: manifest sırası (Elektrik düzeltme katmanıyla sona eklendi; elektrikçi görseli Enerji'den taşındı).
+$b4_real_full_map       = array( 'makine' => 1001, 'metalurji' => 1002, 'metal' => 1003, 'lojistik' => 1004, 'cam' => 1006, 'tekstil' => 1007, 'insaat' => 1008, 'maden' => 1009, 'mermer' => 1009, 'elektrik' => 1005 );
 $b4_real_env = function ( array $map ) use ( $b4_real_dir ) {
 	$env                     = mb_fake_apply_env( $b4_real_dir );
 	$env->world->attachments = array( 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009 );
@@ -163,22 +164,22 @@ $b4_real_env = function ( array $map ) use ( $b4_real_dir ) {
 	return $env;
 };
 $b4_none = $b4_real_env( array() )->dryRun->run_stage( 'all' )['plan']['summary'];
-mb_test( '6B4 dry-run (GERÇEK manifest, map YOK): total 200, create 23, blocked 177, invalid 0, conflict 0, structurally_valid true, applicable false',
-	200 === $b4_none['total'] && 23 === $b4_none['operations']['create'] && 177 === $b4_none['operations']['blocked'] && 0 === $b4_none['operations']['invalid'] && 0 === $b4_none['operations']['conflict']
+mb_test( '6B4 dry-run (GERÇEK manifest, map YOK): total 201, create 24 (5 görselsiz sektör + 19 kodsuz ücret), blocked 177, invalid 0, conflict 0, structurally_valid true, applicable false',
+	201 === $b4_none['total'] && 24 === $b4_none['operations']['create'] && 177 === $b4_none['operations']['blocked'] && 0 === $b4_none['operations']['invalid'] && 0 === $b4_none['operations']['conflict']
 	&& true === $b4_none['structurally_valid'] && false === $b4_none['applicable'] );
 $b4_sec_none = $b4_real_env( array() )->dryRun->run_stage( 'sectors' )['plan']['summary'];
-mb_test( '6B4 dry-run (GERÇEK manifest, map YOK): sectors aşaması 14 kayıt, create 4, blocked 10, applicable false',
-	14 === $b4_sec_none['total'] && 4 === $b4_sec_none['operations']['create'] && 10 === $b4_sec_none['operations']['blocked'] && false === $b4_sec_none['applicable'] );
+mb_test( '6B4 dry-run (GERÇEK manifest, map YOK): sectors aşaması 15 kayıt, create 5, blocked 10, applicable false',
+	15 === $b4_sec_none['total'] && 5 === $b4_sec_none['operations']['create'] && 10 === $b4_sec_none['operations']['blocked'] && false === $b4_sec_none['applicable'] );
 $b4_sec_full = $b4_real_env( $b4_real_full_map )->dryRun->run_stage( 'sectors' );
 $b4_ops      = $b4_sec_full['plan']['summary']['operations'];
-mb_test( '6B4 dry-run (GERÇEK manifest, TAM map): sectors aşaması total 14, create 14, blocked 0, invalid 0, conflict 0, applicable true',
-	14 === $b4_sec_full['plan']['summary']['total'] && 14 === $b4_ops['create'] && 0 === $b4_ops['blocked'] && 0 === $b4_ops['invalid'] && 0 === $b4_ops['conflict'] && true === $b4_sec_full['plan']['summary']['applicable'] );
+mb_test( '6B4 dry-run (GERÇEK manifest, TAM map): sectors aşaması total 15, create 15, blocked 0, invalid 0, conflict 0, applicable true',
+	15 === $b4_sec_full['plan']['summary']['total'] && 15 === $b4_ops['create'] && 0 === $b4_ops['blocked'] && 0 === $b4_ops['invalid'] && 0 === $b4_ops['conflict'] && true === $b4_sec_full['plan']['summary']['applicable'] );
 $b4_all_full = $b4_real_env( $b4_real_full_map )->dryRun->run_stage( 'all' )['plan']['summary'];
-mb_test( '6B4 dry-run (GERÇEK manifest, TAM map, boş hedef): all aşaması 200 kayıt, create 33 (14 sektör + 19 kodsuz ücret), blocked 167 (83 yeterlilik + 84 kodlu ücret), applicable false',
-	200 === $b4_all_full['total'] && 33 === $b4_all_full['operations']['create'] && 167 === $b4_all_full['operations']['blocked'] && false === $b4_all_full['applicable'] );
+mb_test( '6B4 dry-run (GERÇEK manifest, TAM map, boş hedef): all aşaması 201 kayıt, create 34 (15 sektör + 19 kodsuz ücret), blocked 167 (83 yeterlilik + 84 kodlu ücret), applicable false',
+	201 === $b4_all_full['total'] && 34 === $b4_all_full['operations']['create'] && 167 === $b4_all_full['operations']['blocked'] && false === $b4_all_full['applicable'] );
 $b4_partial = $b4_real_env( array_diff_key( $b4_real_full_map, array( 'mermer' => 1 ) ) )->dryRun->run_stage( 'sectors' )['plan']['summary'];
-mb_test( '6B4 dry-run: eksik tek eşleme (mermer) tek kaydı bloklar (9 görselli+4 görselsiz = 13 create, 1 blocked), sectors uygulanabilir olmaz',
-	13 === $b4_partial['operations']['create'] && 1 === $b4_partial['operations']['blocked'] && false === $b4_partial['applicable'] );
+mb_test( '6B4 dry-run: eksik tek eşleme (mermer) tek kaydı bloklar (9 görselli+5 görselsiz = 14 create, 1 blocked), sectors uygulanabilir olmaz',
+	14 === $b4_partial['operations']['create'] && 1 === $b4_partial['operations']['blocked'] && false === $b4_partial['applicable'] );
 
 /* açık map ile term-meta çelişkisi -> diagnostic + blocked */
 $b4_conf                    = $b4_real_env( $b4_real_full_map );
@@ -205,9 +206,9 @@ foreach ( $b4_apply->world->terms as $t ) {
 	}
 }
 $b4_after = $b4_apply->apply->preview( 'sectors' );
-mb_test( '6B4 apply (GERÇEK manifest, TAM map): 14 sektör yazıldı (10 görselli meta = map ID\'leri), sonraki önizleme 14 unchanged, applicable true, diagnostic yok',
-	true === $b4_res['ok'] && 'completed' === $b4_res['status'] && 14 === count( $b4_apply->world->terms ) && '1001' === $b4_meta_ids['makine'] && '1009' === $b4_meta_ids['maden'] && '1009' === $b4_meta_ids['mermer'] && 10 === count( $b4_meta_ids )
-	&& 14 === $b4_after['summary']['operations']['unchanged'] && array() === $b4_apply->repo->get_diagnostics() );
+mb_test( '6B4 apply (GERÇEK manifest, TAM map): 15 sektör yazıldı (10 görselli meta = map ID\'leri), sonraki önizleme 15 unchanged, applicable true, diagnostic yok',
+	true === $b4_res['ok'] && 'completed' === $b4_res['status'] && 15 === count( $b4_apply->world->terms ) && '1001' === $b4_meta_ids['makine'] && '1009' === $b4_meta_ids['maden'] && '1009' === $b4_meta_ids['mermer'] && 10 === count( $b4_meta_ids )
+	&& 15 === $b4_after['summary']['operations']['unchanged'] && array() === $b4_apply->repo->get_diagnostics() );
 
 /* --- factory --- */
 $b4_fx_records = $b4_real_sector_records;
@@ -244,7 +245,7 @@ $b4_rb = $b4_fb->dry_run_service()->run_stage( 'sectors' );
 mb_test( '6B4 factory: iki bağımsız kurulum (CLI/admin bağlamı) aynı fixture için AYNI summary, entries, manifest digest ve plan digest\'i üretir',
 	$b4_ra['plan']['summary'] === $b4_rb['plan']['summary'] && $b4_ra['plan']['entries'] === $b4_rb['plan']['entries'] && $b4_ra['manifest_digest'] === $b4_rb['manifest_digest']
 	&& MaviBelge_Core_Import_Apply_Plan::plan_digest( 'sectors', $b4_ra['manifest_digest'], $b4_ra['plan'] ) === MaviBelge_Core_Import_Apply_Plan::plan_digest( 'sectors', $b4_rb['manifest_digest'], $b4_rb['plan'] )
-	&& 14 === $b4_ra['plan']['summary']['operations']['create'] && true === $b4_ra['plan']['summary']['applicable'] );
+	&& 15 === $b4_ra['plan']['summary']['operations']['create'] && true === $b4_ra['plan']['summary']['applicable'] );
 mb_test( '6B4 factory: tek bağımlılık grafiği — her çağrı AYNI run store/writer/tx/audit/repository/servis örneklerini döndürür',
 	$b4_fa->run_store() === $b4_fa->run_store() && $b4_fa->writer() === $b4_fa->writer() && $b4_fa->transaction() === $b4_fa->transaction() && $b4_fa->audit_sink() === $b4_fa->audit_sink()
 	&& $b4_fa->repository() === $b4_fa->repository() && $b4_fa->dry_run_service() === $b4_fa->dry_run_service() && $b4_fa->apply_service() === $b4_fa->apply_service() && $b4_fa->rollback_service() === $b4_fa->rollback_service()
@@ -258,7 +259,7 @@ mb_test( '6B4 factory: eski manifest digest\'li map DOĞRULANMAZ ve repository\'
 	true === $b4_ss['present'] && false === $b4_ss['valid'] && array() === $b4_ss['mappings'] && 10 === $b4_sr['operations']['blocked'] && false === $b4_sr['applicable'] );
 $b4_fn = $b4_factory( null );
 mb_test( '6B4 factory: option yoksa present=false; dry-run map-yok davranışıyla aynı (4 create + 10 blocked)',
-	false === $b4_fn->image_map_state()['present'] && 4 === $b4_fn->dry_run_service()->run_stage( 'sectors' )['plan']['summary']['operations']['create'] );
+	false === $b4_fn->image_map_state()['present'] && 5 === $b4_fn->dry_run_service()->run_stage( 'sectors' )['plan']['summary']['operations']['create'] );
 $b4_bad_attach = function ( $id ) {
 	return array( 'post_type' => 'post', 'post_status' => 'publish', 'mime' => '', 'readable' => false );
 };
@@ -970,9 +971,11 @@ mb_test( '6B4 request: action adı eşleşmeyen veya bilinmeyen istek reddedilir
 	false === $B4_G::normalize_request( 'preview_stage', array( 'action' => 'mavibelge_import_start_apply', $b4_nonce_field => 'abc1234567', 'stage' => 'sectors' ), array() )['ok'] && false === $B4_G::normalize_request( 'silent_admin', array( 'action' => 'mavibelge_import_silent_admin', $b4_nonce_field => 'x' ), array() )['ok'] );
 mb_test( '6B4 request: her action seviyesi bağlayıcı — kayıt/apply/rollback yazma action\'ları map/run, önizlemeler read; nonce action adı action\'a özel',
 	'read' === $B4_G::ACTIONS['preview_stage']['level'] && 'read' === $B4_G::ACTIONS['preview_rollback']['level'] && 'map' === $B4_G::ACTIONS['save_sector_image_map']['level'] && 'run' === $B4_G::ACTIONS['start_apply']['level'] && 'run' === $B4_G::ACTIONS['advance_apply']['level']
-	&& 'run' === $B4_G::ACTIONS['start_rollback']['level'] && 'run' === $B4_G::ACTIONS['advance_rollback']['level'] && 12 === count( $B4_G::ACTIONS ) && 'mavibelge_import_start_apply' === $B4_G::nonce_action( 'start_apply' ) && $B4_G::nonce_action( 'start_apply' ) !== $B4_G::nonce_action( 'start_rollback' )
+	&& 'run' === $B4_G::ACTIONS['start_rollback']['level'] && 'run' === $B4_G::ACTIONS['advance_rollback']['level'] && 15 === count( $B4_G::ACTIONS ) && 'mavibelge_import_start_apply' === $B4_G::nonce_action( 'start_apply' ) && $B4_G::nonce_action( 'start_apply' ) !== $B4_G::nonce_action( 'start_rollback' )
 	// Faz 15: ücret yayını — önizleme read, etkinleştirme/geri alma apply ile aynı run kapısı.
-	&& 'read' === $B4_G::ACTIONS['preview_fee_publish']['level'] && 'run' === $B4_G::ACTIONS['activate_fees']['level'] && 'run' === $B4_G::ACTIONS['deactivate_fees']['level'] );
+	&& 'read' === $B4_G::ACTIONS['preview_fee_publish']['level'] && 'run' === $B4_G::ACTIONS['activate_fees']['level'] && 'run' === $B4_G::ACTIONS['deactivate_fees']['level']
+	// 2026-12-09: meslek grubu düzeltmesi — önizleme read, uygula/geri al apply ile aynı run kapısı.
+	&& 'read' === $B4_G::ACTIONS['preview_group_correction']['level'] && 'run' === $B4_G::ACTIONS['apply_group_correction']['level'] && 'run' === $B4_G::ACTIONS['rollback_group_correction']['level'] );
 
 /* ================================================================
  * G) Admin çalıştırma servisi: aşama sırası (sunucu tarafı), onay ifadesi, güvenli DTO, uçtan uca dört aşama

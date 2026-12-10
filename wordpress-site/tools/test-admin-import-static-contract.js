@@ -64,11 +64,11 @@ function test(name, ok) {
 	}
 }
 
-const ACTIONS = ['save_sector_image_map', 'preview_stage', 'start_apply', 'advance_apply', 'preview_rollback', 'start_rollback', 'advance_rollback', 'preview_publish', 'publish_pages', 'preview_fee_publish', 'activate_fees', 'deactivate_fees'];
+const ACTIONS = ['save_sector_image_map', 'preview_stage', 'start_apply', 'advance_apply', 'preview_rollback', 'start_rollback', 'advance_rollback', 'preview_publish', 'publish_pages', 'preview_fee_publish', 'activate_fees', 'deactivate_fees', 'preview_group_correction', 'apply_group_correction', 'rollback_group_correction'];
 
 /* ---- HTTP yüzeyi ---- */
 test('Admin yüzeyi: yalnız wp_ajax_ ile kayıtlı (yedi action ACTIONS sabitinden döngüyle); wp_ajax_nopriv_ HİÇ YOK', /add_action\(\s*'wp_ajax_'\s*\.\s*MaviBelge_Core_Import_Admin_Gates::ACTION_PREFIX\s*\.\s*\$action/.test(SRC.page) && !/nopriv/i.test(SRC.page));
-test('Admin yüzeyi: ACTIONS sabiti tam olarak on iki action tanımlar (Faz 15: +ücret yayını önizleme/etkinleştir/geri al)', ACTIONS.every((a) => new RegExp("'" + a + "'\\s*=>\\s*array\\(\\s*'level'").test(SRC.gates)) && (SRC.gates.match(/'level'\s*=>/g) || []).length === 12);
+test('Admin yüzeyi: ACTIONS sabiti tam olarak on beş action tanımlar (Faz 15: +ücret yayını önizleme/etkinleştir/geri al; 2026-12-09: +grup düzeltme önizleme/uygula/geri al)', ACTIONS.every((a) => new RegExp("'" + a + "'\\s*=>\\s*array\\(\\s*'level'").test(SRC.gates)) && (SRC.gates.match(/'level'\s*=>/g) || []).length === 15);
 test('Faz 15: ücret etkinleştirme/geri alma apply ile AYNI kapı seviyesinde (run); önizleme salt okunur (read)', /'preview_fee_publish'\s*=>\s*array\(\s*'level'\s*=>\s*'read'/.test(SRC.gates) && /'activate_fees'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates) && /'deactivate_fees'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates));
 test('Admin yüzeyi: her action için controller giriş noktası (handle_<action>) var', ACTIONS.every((a) => new RegExp('public static function handle_' + a + '\\(').test(SRC.page)));
 test('Admin yüzeyi: REST route, admin-post.php action\'ı, doğrudan erişilebilir runner, cron veya shutdown yazımı YOK',
@@ -94,6 +94,22 @@ test('Admin yüzeyi: ignore_user_abort yalnız advance action\'larında', /in_ar
 test('Admin yüzeyi: dry-run sayfası yalnız bölümleri render eder; kendi dry-run kodu yazma çağrısı taşımaz', /MaviBelge_Core_Import_Apply_Page::render_sections\(\)/.test(SRC.dryRunPage) && !/->(apply|rollback|start_resumable|advance_resumable)\(/.test(SRC.dryRunPage));
 test('Admin yüzeyi: bir istek bir batch — advance servis çağrısı döngüsüz (controller ve Admin_Run_Service\'te while/for/foreach ile advance çağrısı YOK)',
 	!/(while|for|foreach)\s*\([^)]*\)\s*\{[^}]*advance_(apply|rollback|resumable)/.test(SRC.page + SRC.adminSvc));
+
+/* ---- 2026-12-09 tarife grubu düzeltmesi (dar bakım aracı) ---- */
+const gcSvc = stripPhpComments(read(PLUGIN, 'includes', 'import', 'class-import-group-correction.php'));
+const gcStore = stripPhpComments(read(PLUGIN, 'includes', 'import', 'class-import-wp-group-correction-store.php'));
+test('Grup düzeltme: önizleme read, uygula/geri al run kapısında; onay ifadeleri GRUP DUZELT / GRUP DUZELTME GERI AL',
+	/'preview_group_correction'\s*=>\s*array\(\s*'level'\s*=>\s*'read'/.test(SRC.gates) && /'apply_group_correction'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates) && /'rollback_group_correction'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates)
+	&& /'GRUP DUZELT '/.test(gcSvc) && /'GRUP DUZELTME GERI AL '/.test(gcSvc));
+test('Grup düzeltme: admin servisi yalnız group_correction()->preview/apply_correction/rollback_correction çağırır; toplu içe aktarma apply/rollback YOK',
+	/group_correction\(\)->preview\(\)/.test(SRC.adminSvc) && /group_correction\(\)->apply_correction\(/.test(SRC.adminSvc) && /group_correction\(\)->rollback_correction\(/.test(SRC.adminSvc) && !/->apply\(\s*\$/.test(gcSvc) && !/->rollback\(\s*\$/.test(gcSvc));
+test('Grup düzeltme deposu: yazma yalnız grup alanları (_mb_sector_slug, mb_sektor terimleri, açıklama/ikon/görsel) + hash/işaret; fiyat/ad/düzey/durum/silme-yayından-kaldırma YOK',
+	!/_mb_price_options|_mb_profession_name|_mb_level|_mb_record_status|'post_status'\s*=>\s*'(publish|draft|pending|private|trash)'|wp_update_post|wp_delete_post|wp_trash_post|wp_insert_post|wp_publish_post/.test(gcStore)
+	&& /'_mb_sector_slug'/.test(gcStore) && /wp_set_object_terms\(/.test(gcStore) && /'_mb_fee_publication_marker'/.test(gcStore) && (gcStore.match(/wp_delete_term\(/g) || []).length === 1);
+test('Grup düzeltme: tek transaction + import kilidi + audit (runless olaylar) + önbellek geçersizleştirme',
+	/->begin\(\)/.test(gcSvc) && /->commit\(\)/.test(gcSvc) && /->rollback\(\)/.test(gcSvc) && /acquire_lock\(\)/.test(gcSvc) && /release_lock\(\)/.test(gcSvc)
+	&& /EVENT_IMPORT_GROUP_CORRECTION_APPLIED/.test(gcSvc) && /EVENT_IMPORT_GROUP_CORRECTION_ROLLED_BACK/.test(gcSvc) && /cacheBump/.test(gcSvc));
+test('Grup düzeltme: durum option\'ı autoload=no ve uninstall kapsamında', /'mavibelge_core_group_correction_state'/.test(gcStore) && /'no'|false\s*\)/.test(gcStore) && /'mavibelge_core_group_correction_state'/.test(SRC.uninstall));
 
 /* ---- kapılar ---- */
 test('Kapılar: sabitler yalnız gerçek true (=== true) ile kabul edilir; bool olmayan değer açmaz', (SRC.gates.match(/true\s*!==\s*\$constants\[/g) || []).length >= 3);
@@ -150,7 +166,7 @@ test('Rollback servisi: eski toplu rollback() korunur; resumable start/advance a
 test('Bootstrap: yeni sınıflar mavibelge-core.php\'de yüklenir; admin controller yalnız admin bağlamında (class-plugin.php)',
 	['class-import-plan-snapshot.php', 'class-import-sector-image-map.php', 'class-import-runtime-factory.php', 'class-import-admin-gates.php', 'class-import-admin-run-service.php'].every((f) => SRC.bootstrap.includes("'includes/import/" + f + "'"))
 	&& /require_once \$path \. 'admin\/class-import-apply-page\.php';/.test(read(PLUGIN, 'includes', 'class-plugin.php')) && /MaviBelge_Core_Import_Apply_Page::init\(\);/.test(SRC.plugin));
-test('Bootstrap: eklenti sürümü başlıkta ve sabitte 0.5.6', /\*\s+Version:\s+0\.5\.6/.test(SRC.bootstrap) && /define\(\s*'MAVIBELGE_CORE_VERSION',\s*'0\.5\.6'\s*\)/.test(SRC.bootstrap));
+test('Bootstrap: eklenti sürümü başlıkta ve sabitte 0.5.7', /\*\s+Version:\s+0\.5\.7/.test(SRC.bootstrap) && /define\(\s*'MAVIBELGE_CORE_VERSION',\s*'0\.5\.7'\s*\)/.test(SRC.bootstrap));
 
 /* ---- JavaScript: yalnız orkestrasyon ---- */
 test('JS: innerHTML/outerHTML/insertAdjacentHTML/document.write/eval/Function( YOK — sunucu yanıtı yalnız textContent ile gösterilir', !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|setTimeout\(\s*['"]/.test(js));

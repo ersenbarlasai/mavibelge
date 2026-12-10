@@ -230,6 +230,71 @@ class MaviBelge_Core_Import_Admin_Run_Service {
 		return self::fee_publish_result( $result );
 	}
 
+	/**
+	 * 2026-12-09 — SALT OKUNUR meslek grubu düzeltme önizlemesi: kayıt ID'si, eski/yeni grup, değişen alanlar, engel, taban hash
+	 * değişimi (kısa) ve onay ifadeleri. Hiçbir şey yazmaz.
+	 */
+	public function preview_group_correction() {
+		$pv   = $this->factory->group_correction()->preview();
+		$rows = array();
+		foreach ( $pv['rows'] as $row ) {
+			$rows[] = array(
+				'type'         => $row['type'],
+				'source_key'   => $row['source_key'],
+				'target_id'    => $row['target_id'],
+				'action'       => $row['action'],
+				'status'       => $row['status'],
+				'status_label' => isset( MaviBelge_Core_Import_Group_Correction::STATUS_LABELS[ $row['status'] ] ) ? MaviBelge_Core_Import_Group_Correction::STATUS_LABELS[ $row['status'] ] : $row['status'],
+				'from'         => $row['from'],
+				'to'           => $row['to'],
+				'name'         => isset( $row['detail']['name'] ) ? $row['detail']['name'] : null,
+				'code'         => isset( $row['detail']['code'] ) ? $row['detail']['code'] : null,
+				'level'        => isset( $row['detail']['level'] ) ? $row['detail']['level'] : null,
+				// Değişecek yönetilen alanlar (yalnız grup alanları), engel kodu ve Faz 15 yayın işaretinin yeni özete bağlanıp bağlanmayacağı.
+				'changed_fields' => isset( $row['detail']['changed_fields'] ) ? array_values( $row['detail']['changed_fields'] ) : array(),
+				'blocker'        => in_array( $row['status'], MaviBelge_Core_Import_Group_Correction::BLOCKER_STATUSES, true ) ? $row['status'] : null,
+				'marker_rebind'  => isset( $row['detail']['marker_rebind'] ) ? (bool) $row['detail']['marker_rebind'] : null,
+				'stored_hash'  => is_string( $row['stored_hash'] ) ? substr( $row['stored_hash'], 0, 12 ) : null,
+				'new_hash'     => is_string( $row['new_hash'] ) ? substr( $row['new_hash'], 0, 12 ) : null,
+			);
+		}
+		$rb = $pv['rollback'];
+		return array(
+			'ok'              => $pv['ok'],
+			'error_code'      => $pv['error_code'],
+			'load_errors'     => $pv['load_errors'],
+			'version'         => $pv['version'],
+			'plan_digest'     => $pv['plan_digest'],
+			'summary'         => $pv['summary'],
+			'rows'            => $rows,
+			'apply_phrase'    => null === $pv['plan_digest'] || 0 === $pv['summary']['ready'] || $pv['summary']['blocked'] > 0 ? null : MaviBelge_Core_Import_Admin_Gates::group_correction_phrase( 'apply', $pv['plan_digest'] ),
+			'rollback'        => array( 'available' => $rb['available'], 'blocked' => $rb['blocked'], 'rows' => $rb['rows'], 'rollback_digest' => $rb['rollback_digest'] ),
+			'rollback_phrase' => $rb['available'] && 0 === $rb['blocked'] ? MaviBelge_Core_Import_Admin_Gates::group_correction_phrase( 'rollback', $rb['rollback_digest'] ) : null,
+		);
+	}
+
+	/** 2026-12-09 — onaylı grup düzeltmesi. İfade: `GRUP DUZELT <özet ilk 12>`. */
+	public function apply_group_correction( $planDigest, $confirmPhrase ) {
+		if ( ! MaviBelge_Core_Import_Apply_Plan::is_digest( $planDigest ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'invalid_confirmation' ) );
+		}
+		if ( ! MaviBelge_Core_Import_Admin_Gates::phrase_matches( $confirmPhrase, MaviBelge_Core_Import_Admin_Gates::group_correction_phrase( 'apply', $planDigest ) ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'confirmation_phrase_mismatch' ) );
+		}
+		return self::fee_publish_result( $this->factory->group_correction()->apply_correction( $planDigest ) );
+	}
+
+	/** 2026-12-09 — grup düzeltmesinin geri alınması. İfade: `GRUP DUZELTME GERI AL <özet ilk 12>`. */
+	public function rollback_group_correction( $rollbackDigest, $confirmPhrase ) {
+		if ( ! MaviBelge_Core_Import_Apply_Plan::is_digest( $rollbackDigest ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'invalid_confirmation' ) );
+		}
+		if ( ! MaviBelge_Core_Import_Admin_Gates::phrase_matches( $confirmPhrase, MaviBelge_Core_Import_Admin_Gates::group_correction_phrase( 'rollback', $rollbackDigest ) ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'confirmation_phrase_mismatch' ) );
+		}
+		return self::fee_publish_result( $this->factory->group_correction()->rollback_correction( $rollbackDigest ) );
+	}
+
 	/** Ücret yayın sonucunu KAPALI, güvenli şekle indirger. */
 	private static function fee_publish_result( array $r ) {
 		return array(

@@ -37,8 +37,15 @@ const { slugify } = require('./lib/slug');
 const { validateManifestSet } = require('./lib/validate-manifest-set');
 const { EXPECTED } = require('./lib/expected-counts');
 const { buildSectorNotes, buildQualificationNotes } = require('./lib/manifest-notes');
+const corrLib = require('./lib/tariff-group-corrections');
 
 const SCHEMA_VERSION = '2.0.0';
+/**
+ * 2026-12-09 — yeterlilik kaydı `sector_slug` (tek) yerine `sector_slugs` (sıralı, tekrarsız, 1+) taşır: tek yeterlilik birden
+ * çok tarife grubuna bağlı olabilir (12UY0061-3/04 Mobil Vinç: MHC tarifesi Ulaştırma & Lojistik, İş Makineleri tarifesi
+ * İş Makineleri). Şekil değiştiği için YALNIZ yeterlilik dosyası 3.0.0'a çıktı; diğer katalog dosyaları 2.0.0 kalır.
+ */
+const QUALIFICATION_SCHEMA_VERSION = '3.0.0';
 
 const DATA_DIR = path.join(REPO_ROOT, 'wordpress-site', 'data');
 const CONTENT_DIR = path.join(DATA_DIR, 'content');
@@ -54,8 +61,9 @@ function fail(errors) {
 	process.stderr.write('\nHiçbir dosya yazılmadı (tümü-ya-da-hiçbiri).\n');
 }
 
-function buildSectorManifest(sourceSectors, sourceMeta) {
+function buildSectorManifest(sourceSectors, sourceMeta, corrections) {
 	const errors = [];
+	const corr = corrLib.index(corrections ? corrections.data : corrLib.emptyCorrections());
 	const bySlug = {};
 	const records = [];
 
@@ -83,7 +91,33 @@ function buildSectorManifest(sourceSectors, sourceMeta) {
 			image: typeof row.image === 'string' ? row.image : '',
 			source: { file: sourceMeta.repoRelativePath, sha256: sourceMeta.sha256 },
 		};
+		// Düzeltme katmanı: ad/açıklama/ikon/görsel uyumsuzlukları (kaynak kimliği ve source alanı DEĞİŞMEZ).
+		const overrides = corr.sectorFields[slug] || {};
+		Object.keys(overrides).forEach(function (field) {
+			record[field] = overrides[field];
+		});
 		bySlug[slug] = record;
+		records.push(record);
+	});
+	// Düzeltme katmanı: kaynakta olmayan tarife grubu (Elektrik). source_index manifest sırasıdır. `source` dosyanın tek katalog
+	// kaynağıdır (eklenti kayıt başına tek provenance ister); katmanın kimliği zarf `notes` satırındadır (correctionNote).
+	corr.addedSectors.forEach(function (added) {
+		if (Object.prototype.hasOwnProperty.call(bySlug, added.slug)) {
+			errors.push('sectors: eklenen grup zaten var ("' + added.slug + '").');
+			return;
+		}
+		const record = {
+			schema_version: SCHEMA_VERSION,
+			source_key: 'sector:' + added.slug,
+			source_index: records.length,
+			slug: added.slug,
+			name: added.name,
+			description: added.description,
+			icon: added.icon,
+			image: added.image,
+			source: { file: sourceMeta.repoRelativePath, sha256: sourceMeta.sha256 },
+		};
+		bySlug[added.slug] = record;
 		records.push(record);
 	});
 
@@ -94,8 +128,9 @@ function buildSectorManifest(sourceSectors, sourceMeta) {
 	return { errors: errors, records: records, bySlug: bySlug };
 }
 
-function buildQualificationManifest(sourceQualifications, sourceMeta, sectorBySlug) {
+function buildQualificationManifest(sourceQualifications, sourceMeta, sectorBySlug, corrections) {
 	const errors = [];
+	const corr = corrLib.index(corrections ? corrections.data : corrLib.emptyCorrections());
 	const byCode = {};
 	const comboSeen = {};
 	const records = [];
@@ -137,14 +172,23 @@ function buildQualificationManifest(sourceQualifications, sourceMeta, sectorBySl
 			formatGapCount++;
 		}
 
+		// Gruplar: düzeltme katmanındaki açık liste (bağlı ücretlerin tarife gruplarının sıralı birleşimi) yoksa kaynak grubu.
+		const qualChange = corr.qualTo['qualification:' + code];
+		const sectorSlugs = qualChange ? qualChange.to.slice() : [sectorSlug];
+		const unknownGroup = sectorSlugs.filter(function (g) { return !Object.prototype.hasOwnProperty.call(sectorBySlug, g); });
+		if (unknownGroup.length > 0) {
+			errors.push('qualifications[' + index + ']: düzeltilmiş grup(lar) gerçek sektör manifestinde yok (' + unknownGroup.join(',') + ').');
+			return;
+		}
+
 		const record = {
-			schema_version: SCHEMA_VERSION,
+			schema_version: QUALIFICATION_SCHEMA_VERSION,
 			source_key: 'qualification:' + code,
 			source_index: index,
 			code: code,
 			name: typeof row.name === 'string' ? row.name : '',
 			level: level,
-			sector_slug: sectorSlug,
+			sector_slugs: sectorSlugs,
 			revision: parsed.revision,
 			has_revision: parsed.has_revision,
 			matches_legacy_revision_required_format: matchesCurrentFormat,
@@ -162,8 +206,9 @@ function buildQualificationManifest(sourceQualifications, sourceMeta, sectorBySl
 	return { errors: errors, records: records, byCode: byCode, formatGapCount: formatGapCount };
 }
 
-function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByCode) {
+function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByCode, corrections) {
 	const errors = [];
+	const corr = corrLib.index(corrections ? corrections.data : corrLib.emptyCorrections());
 	const bySourceKey = {};
 	const records = [];
 	const unmatched = [];
@@ -198,7 +243,13 @@ function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByC
 			return;
 		}
 
+		// Kimlik dondurulmuş kaynaktan (ilk aktarım grubu dahil) türetilir ve DEĞİŞMEZ; grup düzeltme katmanından gelir.
 		const sourceKey = 'fee:' + sectorSlug + ':' + level + ':' + slugify(professionName);
+		const groupSlug = corr.feeTo[sourceKey] ? corr.feeTo[sourceKey].to : sectorSlug;
+		if (!Object.prototype.hasOwnProperty.call(sectorBySlug, groupSlug)) {
+			errors.push('fees[' + index + ']: düzeltilmiş grup ("' + groupSlug + '") gerçek sektör manifestinde yok (' + professionName + ').');
+			return;
+		}
 		if (Object.prototype.hasOwnProperty.call(bySourceKey, sourceKey)) {
 			errors.push('fees[' + index + ']: kararlı source_key çakışması ("' + sourceKey + '") — sessiz suffix üretilmedi, iş durduruldu.');
 			return;
@@ -236,7 +287,7 @@ function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByC
 				source_key: sourceKey,
 				profession_name: professionName,
 				level: level,
-				sector_slug: sectorSlug,
+				sector_slug: groupSlug,
 				note: 'qualificationCode kaynakta boş bırakılmış (PDF\'de MYK kodu yok); tahmin/fuzzy eşleştirme yapılmadı, qualification_source_key kasıtlı olarak null.',
 			});
 		}
@@ -262,7 +313,7 @@ function buildFeeManifest(sourceFees, sourceMeta, sectorBySlug, qualificationByC
 			source_index: index,
 			profession_name: professionName,
 			level: level,
-			sector_slug: sectorSlug,
+			sector_slug: groupSlug,
 			qualification_code: qualificationCode,
 			qualification_source_key: qualificationSourceKey,
 			pricing_type: pricingType,
@@ -340,7 +391,7 @@ function buildMappingManifest(sectorResult, qualificationResult, feeResult) {
 		rows.push({ type: 'sector', source_index: r.source_index, source_key: r.source_key, natural_key: r.slug, resolution: 'mapped', target_source_key: null, validation_status: 'valid' });
 	});
 	qualificationResult.records.forEach(function (r) {
-		rows.push({ type: 'qualification', source_index: r.source_index, source_key: r.source_key, natural_key: r.code, resolution: 'mapped', target_source_key: 'sector:' + r.sector_slug, validation_status: 'valid' });
+		rows.push({ type: 'qualification', source_index: r.source_index, source_key: r.source_key, natural_key: r.code, resolution: 'mapped', target_source_key: r.sector_slugs.map(function (g) { return 'sector:' + g; }).join('|'), validation_status: 'valid' });
 	});
 	feeResult.records.forEach(function (r) {
 		rows.push({
@@ -365,11 +416,20 @@ function buildMappingManifest(sectorResult, qualificationResult, feeResult) {
  * @returns {{errors: string[], files: Object|null, counts: Object|null, unmatchedCount: number|null}}
  */
 function computeAll() {
+	// extractAll() yalnız üç dondurulmuş KATALOG kaynağını okur; 2026-12-09 meslek grubu düzeltme katmanı
+	// (WordPress tarafı, sürümlü dosya) ayrı okunur ve kaynağın ÜSTÜNE uygulanır.
 	const sources = extractAll();
+	sources.corrections = corrLib.readCorrections();
 
-	const sectorResult = buildSectorManifest(sources.sectors, sources.sectors);
-	const qualificationResult = buildQualificationManifest(sources.qualifications, sources.qualifications, sectorResult.bySlug);
-	const feeResult = buildFeeManifest(sources.fees, sources.fees, sectorResult.bySlug, qualificationResult.byCode);
+	// Düzeltme katmanı önce kendi başına ve dondurulmuş kaynağa karşı doğrulanır; geçmezse hiçbir şey üretilmez.
+	const correctionErrors = corrLib.validateCorrections(sources.corrections.data, sources);
+	if (correctionErrors.length > 0) {
+		return { errors: correctionErrors.map(function (e) { return 'tariff-group-corrections: ' + e; }), files: null, counts: null, unmatchedCount: null };
+	}
+
+	const sectorResult = buildSectorManifest(sources.sectors, sources.sectors, sources.corrections);
+	const qualificationResult = buildQualificationManifest(sources.qualifications, sources.qualifications, sectorResult.bySlug, sources.corrections);
+	const feeResult = buildFeeManifest(sources.fees, sources.fees, sectorResult.bySlug, qualificationResult.byCode, sources.corrections);
 
 	const allErrors = [].concat(sectorResult.errors, qualificationResult.errors, feeResult.errors);
 	if (allErrors.length > 0) {
@@ -383,15 +443,15 @@ function computeAll() {
 		record_type: 'sector',
 		count: sectorResult.records.length,
 		source: { file: sources.sectors.repoRelativePath, sha256: sources.sectors.sha256 },
-		notes: buildSectorNotes(sectorResult.bySlug),
+		notes: buildSectorNotes(sectorResult.bySlug).concat([corrLib.correctionNote(sources.corrections)]),
 		records: sectorResult.records,
 	};
 	const qualificationManifestFile = {
-		schema_version: SCHEMA_VERSION,
+		schema_version: QUALIFICATION_SCHEMA_VERSION,
 		record_type: 'qualification',
 		count: qualificationResult.records.length,
 		source: { file: sources.qualifications.repoRelativePath, sha256: sources.qualifications.sha256 },
-		notes: buildQualificationNotes(qualificationResult.formatGapCount),
+		notes: buildQualificationNotes(qualificationResult.formatGapCount).concat([corrLib.correctionNote(sources.corrections)]),
 		records: qualificationResult.records,
 	};
 	const feeManifestFile = {
@@ -538,4 +598,4 @@ if (require.main === module) {
 	main();
 }
 
-module.exports = { main, runBuild, writeAllAtomic, computeAll, EXPECTED, SCHEMA_VERSION, DATA_DIR, SCHEMA_DIR };
+module.exports = { main, runBuild, writeAllAtomic, computeAll, EXPECTED, SCHEMA_VERSION, QUALIFICATION_SCHEMA_VERSION, DATA_DIR, SCHEMA_DIR };

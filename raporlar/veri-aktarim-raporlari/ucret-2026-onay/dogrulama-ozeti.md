@@ -1,7 +1,7 @@
 # 2026 Ücret Tarifesi — Doğrulama Özeti ve Mutabakat
 
-> Bu rapor kayıtları yayına almaz. Canlı/staging'de hiçbir işlem yapılmamıştır; ücret/yeterlilik/sektör manifestleri ve kaynak dosyalar değiştirilmemiştir. Tek kurum kararı KDV/basım kuralı ve bağlantısız listelemedir (2026-10-20).
-> İlgili dosyalar (bu dizin): `onay-matrisi.md/.csv`, `baglantisiz-19-kayit.md/.csv`, `pdf-medya-esleme-plani.md`, `staging-aktivasyon-plani.md`.
+> Bu rapor kayıtları yayına almaz. Canlı/staging'de hiçbir işlem yapılmamıştır; bu üretici ücret/yeterlilik/sektör manifestlerini ve kaynak dosyaları değiştirmez (2026-12-09 meslek grubu düzeltmesi yalnız sürümlü `data/content/tariff-group-corrections.json` katmanıyla manifest üreticisinden gelir). Tek kurum kararı KDV/basım kuralı ve bağlantısız listelemedir (2026-10-20).
+> İlgili dosyalar (bu dizin): `onay-matrisi.md/.csv`, `baglantisiz-19-kayit.md/.csv`, `pdf-medya-esleme-plani.md`, `staging-aktivasyon-plani.md`, `grup-duzeltme-onay-surekliligi.md`.
 
 ## 1. 103 kaydın doğrulama özeti
 
@@ -15,7 +15,7 @@
 - `DECISION_REQUIRED` gerekçeleri (bir kayıt birden çok gerekçe taşıyabilir): bağlantısız 19 kayıt (MYK kodu kararı); PDF adı ile manifest adı farklı 5 kayıt; aynı yeterliliğe iki ücret kaydı bağlı 2 kayıt (#25 ve #86, kod `12UY0061-3/04`).
 - **KDV/basım (2026-10-20 kurum kararı):** tüm ücretlerde %20 KDV dahil, 1.500 TL MYK belge basım ücreti hariç. PDF'de KDV ifadesi olmayan 7 Güzellik kaydının bekleme durumu bu kararla çözüldü (artık `[INFO]`).
 - **Yayın kararı** (`data/content/fee-publication.manifest.json`): yayına uygun 103, bekletilen 0 (ad farkı / aynı yeterliliğe iki ücret; bkz. `staging-aktivasyon-plani.md`).
-- Yalnız bilgi notu (`[INFO]`) taşıyan kayıtlar (karar değişmedi): PDF grubu ≠ manifest sektörü 10 kayıt (ör. Liman/İş makinesi kayıtları PDF'de "Ulaştırma&Lojistik" grubunda, manifestte `is-makineleri`; Metal Kesim/Levha kayıtları PDF'de "Metal" grubunda, manifestte `makine`).
+- PDF grubu ≠ site meslek grubu: 0 kayıt. 2026-12-09 kararından beri bu fark **`MISMATCH`** sayılır (önceden yalnız `[INFO]` idi; 15 kayıt — liman meslekleri, Elektrik grubu, Metal Kesim/Levha — bu yüzden yanlış grupta kalmıştı). Düzeltme ve onay sürekliliği: `grup-duzeltme-onay-surekliligi.md`.
 
 ## 2. Mutabakat (TÜM MUTABAKATLAR EŞİT)
 
@@ -72,16 +72,10 @@
 - **#18 fee:enerji:4:kizgin-yag-operatoru** — DECISION_REQUIRED: [DECISION] MYK kodu yok: PDF'lerde MYK kodu sütunu yok, manifest bilinçli olarak bağlantısız (qualification_source_key=null)
 - **#19 fee:enerji:4:buhar-kazani-operatoru** — DECISION_REQUIRED: [DECISION] MYK kodu yok: PDF'lerde MYK kodu sütunu yok, manifest bilinçli olarak bağlantısız (qualification_source_key=null)
 - **#20 fee:lojistik:3:koprulu-vinc-operatoru** — DECISION_REQUIRED: [DECISION] MYK kodu yok: PDF'lerde MYK kodu sütunu yok, manifest bilinçli olarak bağlantısız (qualification_source_key=null)
-- **#25 fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci** — DECISION_REQUIRED: [INFO] sektör: PDF grubu "ULAŞTIRMA&LOJİSTİK GRUBU" (beklenen sektör: lojistik) ≠ manifest sektörü "is-makineleri"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir ;; [INFO] ücret adı yeterlilik adına parantez ayrımı ekler: "Mobil Vinç Operatörü (MHC, Sahil ve Gemi Vinci)" ↔ yeterlilik "Mobil Vinç Operatörü" ;; [DECISION] aynı yeterliliğe (12UY0061-3/04) 2 ücret kaydı bağlı; yeterlilik detayında hangisinin gösterileceği kurum kararı gerektirir
-- **#26 fee:is-makineleri:3:liman-rtg-operatoru** — VERIFIED: [INFO] sektör: PDF grubu "ULAŞTIRMA&LOJİSTİK GRUBU" (beklenen sektör: lojistik) ≠ manifest sektörü "is-makineleri"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
-- **#27 fee:is-makineleri:3:liman-forklift-operatoru** — VERIFIED: [INFO] sektör: PDF grubu "ULAŞTIRMA&LOJİSTİK GRUBU" (beklenen sektör: lojistik) ≠ manifest sektörü "is-makineleri"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
-- **#30 fee:is-makineleri:3:liman-saha-istif-makineleri-operatoru-crs-ve-ecs** — VERIFIED: [INFO] sektör: PDF grubu "ULAŞTIRMA&LOJİSTİK GRUBU" (beklenen sektör: lojistik) ≠ manifest sektörü "is-makineleri"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir ;; [INFO] ücret adı yeterlilik adına parantez ayrımı ekler: "Liman Saha İstif Makineleri Operatörü (CRS ve ECS)" ↔ yeterlilik "Liman Saha İstif Makineleri Operatörü"
-- **#31 fee:is-makineleri:3:liman-ssg-operatoru** — VERIFIED: [INFO] sektör: PDF grubu "ULAŞTIRMA&LOJİSTİK GRUBU" (beklenen sektör: lojistik) ≠ manifest sektörü "is-makineleri"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
-- **#32 fee:is-makineleri:3:terminal-cekici-operatoru** — VERIFIED: [INFO] sektör: PDF grubu "ULAŞTIRMA&LOJİSTİK GRUBU" (beklenen sektör: lojistik) ≠ manifest sektörü "is-makineleri"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
-- **#66 fee:makine:3:metal-kesimci** — VERIFIED: [INFO] sektör: PDF grubu "METAL GRUBU" (beklenen sektör: metal) ≠ manifest sektörü "makine"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
-- **#67 fee:makine:4:metal-kesim-operatoru** — VERIFIED: [INFO] sektör: PDF grubu "METAL GRUBU" (beklenen sektör: metal) ≠ manifest sektörü "makine"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
-- **#68 fee:makine:3:metal-levha-isleme-tezg-h-iscisi** — DECISION_REQUIRED: [DECISION] ad: PDF "METAL LEVHA TEZGÂH İŞÇİSİ" ≠ manifest "Metal Levha İşleme Tezgâh İşçisi" (PDF kısaltma/yazım farkı; manifest adı MYK yeterlilik adına dayanır) ;; [INFO] sektör: PDF grubu "METAL GRUBU" (beklenen sektör: metal) ≠ manifest sektörü "makine"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
-- **#69 fee:makine:4:metal-levha-isleme-tezg-h-operatoru** — DECISION_REQUIRED: [DECISION] ad: PDF "METAL LEVHA İŞL. TEZGÂH OP." ≠ manifest "Metal Levha İşleme Tezgâh Operatörü" (PDF kısaltma/yazım farkı; manifest adı MYK yeterlilik adına dayanır) ;; [INFO] sektör: PDF grubu "METAL GRUBU" (beklenen sektör: metal) ≠ manifest sektörü "makine"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir
+- **#25 fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci** — DECISION_REQUIRED: [INFO] ücret adı yeterlilik adına parantez ayrımı ekler: "Mobil Vinç Operatörü (MHC, Sahil ve Gemi Vinci)" ↔ yeterlilik "Mobil Vinç Operatörü" ;; [DECISION] aynı yeterliliğe (12UY0061-3/04) 2 ücret kaydı bağlı; yeterlilik detayında hangisinin gösterileceği kurum kararı gerektirir
+- **#30 fee:is-makineleri:3:liman-saha-istif-makineleri-operatoru-crs-ve-ecs** — VERIFIED: [INFO] ücret adı yeterlilik adına parantez ayrımı ekler: "Liman Saha İstif Makineleri Operatörü (CRS ve ECS)" ↔ yeterlilik "Liman Saha İstif Makineleri Operatörü"
+- **#68 fee:makine:3:metal-levha-isleme-tezg-h-iscisi** — DECISION_REQUIRED: [DECISION] ad: PDF "METAL LEVHA TEZGÂH İŞÇİSİ" ≠ manifest "Metal Levha İşleme Tezgâh İşçisi" (PDF kısaltma/yazım farkı; manifest adı MYK yeterlilik adına dayanır)
+- **#69 fee:makine:4:metal-levha-isleme-tezg-h-operatoru** — DECISION_REQUIRED: [DECISION] ad: PDF "METAL LEVHA İŞL. TEZGÂH OP." ≠ manifest "Metal Levha İşleme Tezgâh Operatörü" (PDF kısaltma/yazım farkı; manifest adı MYK yeterlilik adına dayanır)
 - **#70 fee:metal:3:metal-kumlama-iscisi** — DECISION_REQUIRED: [DECISION] MYK kodu yok: PDF'lerde MYK kodu sütunu yok, manifest bilinçli olarak bağlantısız (qualification_source_key=null)
 - **#71 fee:metal:4:metal-yuzey-kaplamaci** — DECISION_REQUIRED: [DECISION] MYK kodu yok: PDF'lerde MYK kodu sütunu yok, manifest bilinçli olarak bağlantısız (qualification_source_key=null)
 - **#79 fee:insaat:3:isi-yalitimcisi** — DECISION_REQUIRED: [DECISION] ad: PDF "ISI YALITIMCI" ≠ manifest "Isı Yalıtımcısı" (PDF kısaltma/yazım farkı; manifest adı MYK yeterlilik adına dayanır)

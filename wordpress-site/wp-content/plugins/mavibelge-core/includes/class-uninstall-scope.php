@@ -23,6 +23,7 @@ class MaviBelge_Core_Uninstall_Scope {
 		'mavibelge_core_seo',
 		'mavibelge_core_cache_gen',
 		'mavibelge_core_haber_turu_seeded',
+		'mavibelge_core_group_correction_state',
 	);
 
 	/** Tablo adları ($wpdb->prefix ile birleştirilir). */

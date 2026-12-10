@@ -69,7 +69,9 @@ class MaviBelge_Core_Catalog_Service {
 
 		$post__in = null;
 		if ( $filters['priced'] ) {
-			$post__in = self::get_active_fee_qualification_ids();
+			// 2026-12-09: bir yeterlilik birden çok meslek grubunda olabilir (ör. Mobil Vinç: Lojistik + İş Makineleri). Grup
+			// filtresiyle birlikte "fiyatlı" yalnız O GRUBUN ücretine bakar; başka grubun ücreti bu gruba sızmaz.
+			$post__in = self::get_active_fee_qualification_ids( $filters['sector'] );
 			if ( empty( $post__in ) ) {
 				return self::empty_qualification_results( $filters );
 			}
@@ -702,10 +704,18 @@ class MaviBelge_Core_Catalog_Service {
 		return isset( $map[ $normalized ] ) ? $map[ $normalized ] : null;
 	}
 
-	/** @return array<int,int> distinct, real (>0) mb_yeterlilik IDs that currently have at least one valid active fee. */
-	public static function get_active_fee_qualification_ids() {
-		$ids = array();
+	/**
+	 * @param string $sector_slug Boş: tüm gruplar. Dolu (doğrulanmış gerçek grup): yalnız ücretin KENDİ grubu (_mb_sector_slug)
+	 *                            bu olan ücretler sayılır (2026-12-09 çoklu grup: başka grubun ücreti sızmaz).
+	 * @return array<int,int> distinct, real (>0) mb_yeterlilik IDs that currently have at least one valid active fee.
+	 */
+	public static function get_active_fee_qualification_ids( $sector_slug = '' ) {
+		$sector_slug = (string) $sector_slug;
+		$ids         = array();
 		foreach ( self::get_all_valid_active_fees() as $fee ) {
+			if ( '' !== $sector_slug && $fee['sector_slug'] !== $sector_slug ) {
+				continue;
+			}
 			if ( $fee['qualification_id'] > 0 ) {
 				$ids[] = $fee['qualification_id'];
 			}

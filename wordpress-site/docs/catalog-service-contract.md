@@ -26,6 +26,8 @@ Bu beş anahtar dışında hiçbir GET parametresi servis tarafından okunmaz. S
 
 ## 2. `MaviBelge_Core_Catalog_Service` genel metotları
 
+> **2026-12-09 (eklenti 0.5.7):** yeterlilik birden çok gruba (terime) bağlı olabilir; DTO'nun `sectors[]` dizisi hepsini taşır ve tema hepsini bağlantı olarak gösterir. `mb_priced` + `mb_sector` birlikteyken "fiyatlı" yalnız ücretin **kendi** grubu (`_mb_sector_slug`) o grup olan aktif ücretlere bakar (`get_active_fee_qualification_ids( $sector_slug )`): Lojistik'teki MHC ücreti, Mobil Vinç yeterliliğini İş Makineleri'nde "fiyatlı" yapmaz.
+
 ### `get_sector_terms()`
 
 Gerçek `mb_sektor` terimlerini döner (`hide_empty=false`, en fazla 40). Taksonomi yoksa veya `WP_Error` dönerse **boş dizi** — asla uydurma/sabit sektör listesi yok.

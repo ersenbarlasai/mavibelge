@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Faz 15 — ücret kataloğu: GERÇEK katalog (14/83/103) silinebilir mbfx_ fixture DB'de, canlı ile AYNI başlangıçla (yalnız 2 QA ücreti
+# Faz 15 — ücret kataloğu: GERÇEK katalog (15/83/103; 2026-12-09 tarife grupları) silinebilir mbfx_ fixture DB'de, canlı ile AYNI başlangıçla (yalnız 2 QA ücreti
 # elle aktif) kurulur; toplu ücret yayını (gerçek Fee_Publisher, transaction, audit) -> Sınav Ücretleri'nin tam taranıp kaynakla
 # karşılaştırılması -> gerçek Chrome'da yönetim ekranı düzenleme/yetki/mobil testleri -> ikinci aktarım önizlemesi (conflict),
 # araçla geri alma ve eski hash geçişi. Karar dosyası 103 yayın / 0 bekletme (2026-10-20). Parola OKUMAZ (oturum çerezleri klonda üretilir, ekrana basılmaz). Konteyner/volume SİLMEZ.

@@ -28,6 +28,7 @@ gate "içerik manifesti doğrulama (6 haber / 15 referans / 6 SSS)" node tools/i
 gate "içerik manifesti testleri" node tools/import/test-content-manifest.js
 gate "Ücret onay matrisi testleri (103 kayıt, 84/19, 96/7, fail-closed)" node tools/fees/test-approval-matrix.js
 gate "Ücret onay matrisi çıktıları == üretici (byte-eşit)" node tools/fees/build-approval-matrix.js --check
+gate "Tarife grubu düzeltme katmanı (2026-12-09: 103 ücret PDF grubu, Elektrik, liman->Lojistik, onay sürekliliği)" node tools/fees/test-tariff-groups.js
 gate "Ücret PDF metin katmanı tutar çapraz kontrolü (Yeni Meslekler 4 sayfa; pdftotext ZORUNLU, yoksa FAIL)" node tools/fees/verify-pdf-text-layer.js
 gate "pdftotext bağımlılık davranışı (eksikse çıkış 3 + kapı FAIL)" node tools/fees/test-verify-pdf-text-layer.js
 gate "Faz 6B2/6B3/7/8 statik sözleşme" node tools/test-faz6b2-static-contract.js
@@ -64,9 +65,10 @@ if [ "$RUNTIME" = "1" ]; then
 	gate "Faz 6B4 admin HTTP kapıları (yetki/nonce/GET/sabitler/ortam/üretim host/çift tıklama/rollback)" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/admin-import-http.sh" "$OUT/admin-import-http"
 	gate "Faz 7/8/9 HTTP render + form + SEO + yönlendirme + (Faz 10) testleri" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/content-http.sh" "$OUT/content-http"
 	gate "Faz 12 gerçek içe aktarılmış sayfalar: 41/41 rota (güzel /slug/ bağlantı) + yayın kapsamı + form kapalılığı + robots.txt/wp-sitemap.xml (üretim/staging)" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/pages-render.sh" "$OUT/pages-render"
-	gate "Faz 12e yeterlilik liste/detay: gerçek katalog (83/14/103), /index.php/ yapısı, filtre/sayfalama/ücret/sektör görseli" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/qualification-render.sh" "$OUT/qualification-render"
+	gate "Faz 12e yeterlilik liste/detay: gerçek katalog (83/15/103), /index.php/ yapısı, filtre/sayfalama/ücret/sektör görseli" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/qualification-render.sh" "$OUT/qualification-render"
 	gate "Faz 15 ücret kataloğu: 2 QA başlangıç -> toplu yayın 103 satır/145 seçenek birebir, admin/yetki/mobil, conflict, geri alma, eski hash, eksik dosya yazmasız ret, veri paketi, envanter" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/fee-catalog.sh" "$OUT/fee-catalog"
 	gate "Faz 16 başvuru meslekleri ücret kayıtlarından: 103 seçenek, ön seçim, dışlama/önbellek/gün sınırı, 503 kayıt, POST yeniden doğrulama, e-posta, Chrome" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/application-fees.sh" "$OUT/application-fees"
+	gate "2026-12-09 meslek grubu bakım aracı: ESKİ 0.5.6 verisi -> HTTP önizleme (yazmaz) / uygula / no-op / geri alma reddi + geri alma / yeniden uygulama, ziyaretçi + Faz 16 + Chrome" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/group-correction.sh" "$OUT/group-correction"
 	gate "Faz 11 render QA (41 sayfa + boş durum + eklenti pasif)" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/qa-render.sh" "$OUT/qa-render"
 fi
 echo

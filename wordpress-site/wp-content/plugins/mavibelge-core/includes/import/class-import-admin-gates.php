@@ -52,6 +52,10 @@ class MaviBelge_Core_Import_Admin_Gates {
 		'preview_fee_publish'   => array( 'level' => 'read', 'keys' => array() ),
 		'activate_fees'         => array( 'level' => 'run', 'keys' => array( 'plan_digest', 'confirm_phrase', 'expected_remaining' ) ),
 		'deactivate_fees'       => array( 'level' => 'run', 'keys' => array( 'plan_digest', 'confirm_phrase', 'expected_remaining' ) ),
+		// 2026-12-09: meslek grubu düzeltmesi — mevcut veride YALNIZ grup alanları. Önizleme salt okunur; uygula/geri al apply kapıları ('run').
+		'preview_group_correction'  => array( 'level' => 'read', 'keys' => array() ),
+		'apply_group_correction'    => array( 'level' => 'run', 'keys' => array( 'plan_digest', 'confirm_phrase' ) ),
+		'rollback_group_correction' => array( 'level' => 'run', 'keys' => array( 'rollback_digest', 'confirm_phrase' ) ),
 	);
 
 	const MAX_PHRASE_LENGTH = 200;
@@ -132,6 +136,11 @@ class MaviBelge_Core_Import_Admin_Gates {
 	/** Faz 15 — "UCRET YAYINLA <özet ilk 12>" / "UCRET YAYINDAN KALDIR <özet ilk 12>" (mod başına ayrı ifade). */
 	public static function fee_publish_phrase( $mode, $planDigest ) {
 		return MaviBelge_Core_Import_Fee_Publisher::confirm_phrase( $mode, $planDigest );
+	}
+
+	/** 2026-12-09 — "GRUP DUZELT <özet ilk 12>" / "GRUP DUZELTME GERI AL <özet ilk 12>". */
+	public static function group_correction_phrase( $mode, $digest ) {
+		return MaviBelge_Core_Import_Group_Correction::confirm_phrase( $mode, $digest );
 	}
 
 	/** "GERI AL <run uid ilk 8> <rollback digest ilk 12>". */

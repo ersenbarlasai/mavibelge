@@ -320,16 +320,18 @@ class MaviBelge_Core_Import_Dry_Run_Service {
 
 		$qualifications = isset( $manifest['qualifications'] ) && is_array( $manifest['qualifications'] ) ? $manifest['qualifications'] : array();
 		foreach ( $qualifications as $record ) {
-			if ( ! is_array( $record ) || ! isset( $record['sector_slug'] ) || ! is_string( $record['sector_slug'] ) || '' === $record['sector_slug'] ) {
+			// 2026-12-09: yeterlilik şeması 3.0.0 — birden çok grup (sector_slugs).
+			if ( ! is_array( $record ) || ! isset( $record['sector_slugs'] ) || ! is_array( $record['sector_slugs'] ) ) {
 				continue;
 			}
-			$slug = $record['sector_slug'];
-			if ( array_key_exists( $slug, $sectorTermIds ) ) {
-				continue;
-			}
-			$resolved = $this->repository->resolve_sector_term_id( $slug );
-			if ( null !== $resolved ) {
-				$sectorTermIds[ $slug ] = $resolved;
+			foreach ( $record['sector_slugs'] as $slug ) {
+				if ( ! is_string( $slug ) || '' === $slug || array_key_exists( $slug, $sectorTermIds ) ) {
+					continue;
+				}
+				$resolved = $this->repository->resolve_sector_term_id( $slug );
+				if ( null !== $resolved ) {
+					$sectorTermIds[ $slug ] = $resolved;
+				}
 			}
 		}
 

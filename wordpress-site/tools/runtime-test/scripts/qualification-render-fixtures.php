@@ -1,12 +1,12 @@
 <?php
 /**
  * TEST FIXTURE — YALNIZ silinebilir `mbfx_` fixture veritabanı. Faz 12e yeterlilik liste/detay render testi için GERÇEK
- * katalog manifestlerini (data/content: 14 sektör, 83 yeterlilik, 103 ücret) mevcut admin apply servisiyle içe aktarır.
+ * katalog manifestlerini (data/content: 15 sektör, 83 yeterlilik, 103 ücret) mevcut admin apply servisiyle içe aktarır.
  *
  * Yalnız bu klonda (hepsi test düzeneğidir, üretim/staging davranışı DEĞİLDİR):
  *  - eski elle-tohumlanmış katalog kayıtları temizlenir;
  *  - sektör görselleri: qualification-render.sh'in wp-content/uploads/mbfx-catalog/ altına kopyaladığı referans görselleri
- *    attachment yapılır ve mevcut görsel eşleme servisiyle eşlenir (görseli olmayan 4 sektör bilerek görselsiz kalır);
+ *    attachment yapılır ve mevcut görsel eşleme servisiyle eşlenir (görseli olmayan 5 sektör bilerek görselsiz kalır);
  *  - pages -> sectors -> qualifications -> all aşamaları uygulanır (hazır sayfalar mevcut yayın servisiyle yayınlanır); yeterlilikler yayına alınır (staging'deki gibi);
  *  - aktif tarife dönemi 2026; YALNIZ iki kontrollü ücret aktif + yayında (staging QA ile aynı: 11UY0036-2/01 tek fiyat,
  *    10UY0002-3/03 çok seçenekli) — diğer 101 ücret taslak kalır;
@@ -141,6 +141,7 @@ $pick = array(
 	'multi'   => '10UY0002-3/03', // makine (görselli), çok seçenekli
 	'nofee'   => '15UY0227-3/00', // Tornacı, ücret aktif değil
 	'noimage' => '12UY0069-3/02', // plastik (görselsiz sektör)
+	'twogroups' => '12UY0061-3/04', // 2026-12-09: Mobil Vinç — tek yeterlilik, iki tarife grubu (İş Makineleri + Lojistik)
 );
 $out = array( 'active_fee_ids' => $active, 'archive' => get_post_type_archive_link( 'mb_yeterlilik' ), 'quals' => array() );
 foreach ( $pick as $k => $code ) {
@@ -156,6 +157,7 @@ foreach ( $pick as $k => $code ) {
 		'title'     => get_the_title( $id ),
 		'url'       => get_permalink( $id ),
 		'sector'    => $term ? $term->slug : '',
+		'sectors'   => is_array( $terms ) ? array_values( wp_list_pluck( $terms, 'slug' ) ) : array(),
 		'image_id'  => $term ? (int) get_term_meta( $term->term_id, '_mb_image_attachment_id', true ) : 0,
 		'image_url' => $term ? (string) wp_get_attachment_image_url( (int) get_term_meta( $term->term_id, '_mb_image_attachment_id', true ), 'full' ) : '',
 	);

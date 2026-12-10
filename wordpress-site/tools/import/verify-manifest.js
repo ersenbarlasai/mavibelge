@@ -224,7 +224,7 @@ function main() {
 	record('source_sha256_qualifications', 'qualifications.js SHA-256', true, qualificationFile.source.sha256);
 	record('source_sha256_fees', 'fees.js SHA-256', true, feeFile.source.sha256);
 
-	// Counts — 14/83/103/145/87/16/58/84/19.
+	// Counts — 15/83/103/145/87/16/58/84/19 (2026-12-09: sektör 14 -> 15, Elektrik tarife grubu düzeltme katmanından).
 	record('count_sectors', 'Sektör sayısı = ' + EXPECTED.sectors, sectorFile.count === EXPECTED.sectors, sectorFile.count);
 	record('count_qualifications', 'Yeterlilik sayısı = ' + EXPECTED.qualifications, qualificationFile.count === EXPECTED.qualifications, qualificationFile.count);
 	record('count_fees', 'Ücret ana kayıt sayısı = ' + EXPECTED.fees, feeFile.count === EXPECTED.fees, feeFile.count);
@@ -248,8 +248,8 @@ function main() {
 
 	// Sector reference integrity.
 	const sectorSlugSet = new Set(sectorSlugs);
-	const qualificationSectorRefsOk = qualificationFile.records.every(function (r) { return sectorSlugSet.has(r.sector_slug); });
-	record('qualification_sector_refs', 'Her yeterlilik kaydının sector_slug\'ı gerçek sektör manifestinde var', qualificationSectorRefsOk);
+	const qualificationSectorRefsOk = qualificationFile.records.every(function (r) { return Array.isArray(r.sector_slugs) && r.sector_slugs.length > 0 && r.sector_slugs.every(function (g) { return sectorSlugSet.has(g); }); });
+	record('qualification_sector_refs', 'Her yeterlilik kaydının sector_slugs grupları gerçek sektör manifestinde var', qualificationSectorRefsOk);
 	const feeSectorRefsOk = feeFile.records.every(function (r) { return sectorSlugSet.has(r.sector_slug); });
 	record('fee_sector_refs', 'Her ücret kaydının sector_slug\'ı gerçek sektör manifestinde var', feeSectorRefsOk);
 

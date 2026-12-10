@@ -18,6 +18,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+// 2026-12-09: "Sektör" sayısı sabit 14 değil, gerçek mb_sektor terim sayısıdır; bilinmiyorsa (eklenti/terim yok) kutu gösterilmez.
+$mb_sector_count = function_exists( 'mavibelge_get_sector_count' ) ? mavibelge_get_sector_count() : 0;
 ?>
 <section class="impact-stats" aria-label="<?php esc_attr_e( 'Mavi Belge istatistikleri', 'mavibelge' ); ?>">
 	<div class="container">
@@ -30,10 +32,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<strong class="impact-stat-number">100.000+</strong>
 				<span><?php esc_html_e( 'Belge Teslimi', 'mavibelge' ); ?></span>
 			</div>
+			<?php if ( $mb_sector_count > 0 ) : ?>
 			<div class="impact-stat">
-				<strong class="impact-stat-number">14</strong>
+				<strong class="impact-stat-number"><?php echo esc_html( number_format_i18n( $mb_sector_count ) ); ?></strong>
 				<span><?php esc_html_e( 'Sektör', 'mavibelge' ); ?></span>
 			</div>
+			<?php endif; ?>
 			<div class="impact-stat">
 				<strong class="impact-stat-number">81</strong>
 				<span><?php esc_html_e( 'İlde Hizmet', 'mavibelge' ); ?></span>

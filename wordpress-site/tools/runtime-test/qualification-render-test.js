@@ -44,7 +44,7 @@ function cards(b) {
 
 (async () => {
 	const archive = fx.archive;
-	check('fixture: 14 sektör, 83 yayında yeterlilik, 103 ücret, 2 aktif ücret, arşiv /index.php/yeterlilikler/', fx.counts.sectors === 14 && fx.counts.quals === 83 && fx.counts.fees === 103 && fx.counts.active === 2 && /\/index\.php\/yeterlilikler\/$/.test(archive), JSON.stringify(fx.counts) + ' ' + archive);
+	check('fixture: 15 sektör, 83 yayında yeterlilik, 103 ücret, 2 aktif ücret, arşiv /index.php/yeterlilikler/', fx.counts.sectors === 15 && fx.counts.quals === 83 && fx.counts.fees === 103 && fx.counts.active === 2 && /\/index\.php\/yeterlilikler\/$/.test(archive), JSON.stringify(fx.counts) + ' ' + archive);
 
 	/* ---- arşiv 1. sayfa ---- */
 	let r = await get(archive);
@@ -53,7 +53,7 @@ function cards(b) {
 	const hero = b.slice(b.indexOf('<section class="page-hero"'), b.indexOf('</section>', b.indexOf('<section class="page-hero"')));
 	check('arşiv: page-hero içinde breadcrumb + eyebrow + H1 + açıklama', /class="breadcrumb"/.test(hero) && /class="eyebrow">Meslekler ve Belgeler</.test(hero) && /<h1>Tüm Meslekler ve Yeterlilikler<\/h1>/.test(hero) && /MYK ulusal yeterlilik sistemine göre belgelendirdiğimiz tüm meslekleri arayın ve filtreleyin\./.test(hero));
 	check('arşiv: GET filtre formu gerçek arşiv action + mb_q/mb_sector/mb_level/mb_priced', new RegExp('<form class="catalog-filter-form" method="get" action="' + archive.replace(/[.?]/g, '\\$&') + '"').test(b) && ['mb_q', 'mb_sector', 'mb_level', 'mb_priced'].every((k) => b.indexOf('name="' + k + '"') !== -1));
-	check('arşiv: sektör seçeneği 14 gerçek terim', count(b.slice(b.indexOf('id="mb_sector"'), b.indexOf('</select>', b.indexOf('id="mb_sector"'))), /<option value="[a-z-]+"/g) === 14);
+	check('arşiv: sektör seçeneği 15 gerçek terim', count(b.slice(b.indexOf('id="mb_sector"'), b.indexOf('</select>', b.indexOf('id="mb_sector"'))), /<option value="[a-z-]+"/g) === 15);
 	check('arşiv: sonuç özeti "Toplam 83 meslekten 1–12"', /Toplam 83 meslekten 1–12 arası gösteriliyor\./.test(dec(b)));
 	const c1 = cards(b);
 	check('arşiv: 12 kart, her kartta tam iki bağlantı (Detayları Gör -> gerçek permalink, Başvuru Yap -> /index.php/online-basvuru/?meslek=KOD)', c1.length === 12 && c1.every((c) => count(c, /<a\s/g) === 2 && /href="http:\/\/127\.0\.0\.1:18673\/index\.php\/yeterlilikler\/[a-z0-9-]+\/"[^>]*>Detayları Gör</.test(c) && /href="http:\/\/127\.0\.0\.1:18673\/index\.php\/online-basvuru\/\?meslek=[0-9A-Z]+-[0-9](%2F[0-9]+)?"[^>]*>Başvuru Yap</.test(dec(c))), c1[0]);
@@ -65,7 +65,7 @@ function cards(b) {
 	check('arşiv: "Sektöre Göre Gözat" sonuçlar ve sayfalamadan SONRA; sonuç öncesi sektör düğmesi yok', iBrowse > iPag && iPag > b.indexOf('class="qual-list"') && b.indexOf('class="sector-card"') > iBrowse);
 	const browse = b.slice(iBrowse, b.indexOf('</section>', iBrowse));
 	const sc = browse.match(/<a class="sector-card" href="([^"]+)">[\s\S]*?<\/a>/g) || [];
-	check('arşiv: 14 sektör kartı; gerçek get_term_link URL, sırası servisle aynı, ikon SVG aria-hidden, "Meslekleri İncele →"', sc.length === 14 && sc.every((a, i) => a.indexOf('href="' + fx.sector_links[i].url + '"') !== -1 && /<div class="sector-icon" aria-hidden="true">\s*<svg class="icon-22" aria-hidden="true"/.test(a) && /Meslekleri İncele →/.test(a) && a.indexOf('<strong>' + fx.sector_links[i].name.replace(/&/g, '&amp;') + '</strong>') !== -1), sc[0]);
+	check('arşiv: 15 sektör kartı; gerçek get_term_link URL, sırası servisle aynı, ikon SVG aria-hidden, "Meslekleri İncele →"', sc.length === 15 && sc.every((a, i) => a.indexOf('href="' + fx.sector_links[i].url + '"') !== -1 && /<div class="sector-icon" aria-hidden="true">\s*<svg class="icon-22" aria-hidden="true"/.test(a) && /Meslekleri İncele →/.test(a) && a.indexOf('<strong>' + fx.sector_links[i].name.replace(/&/g, '&amp;') + '</strong>') !== -1), sc[0]);
 	check('arşiv: sektör bölümü bg-light + H2', /<h2 id="sektorler-baslik">Sektöre Göre Gözat<\/h2>/.test(browse));
 	const sectorPage = await get(fx.sector_links[0].url);
 	check('arşiv: sektör kartı bağlantısı 200 döner (' + fx.sector_links[0].slug + ')', sectorPage.status === 200, sectorPage.status);
@@ -112,7 +112,9 @@ function cards(b) {
 		}
 		const sectorLink = fx.sector_links.find((s) => s.slug === Q[k].sector);
 		check('detay ' + k + ': sektör adı gerçek sektör arşivine bağlanır', !!sectorLink && h.indexOf('href="' + sectorLink.url + '"') !== -1);
+		check('detay ' + k + ': TÜM grup terimleri (' + Q[k].sectors.join(', ') + ') kahramanda arşive bağlı', Q[k].sectors.length >= 1 && Q[k].sectors.every((s) => { const l = fx.sector_links.find((x) => x.slug === s); return !!l && h.indexOf('href="' + l.url + '"') !== -1; }));
 	}
+	check('Mobil Vinç (12UY0061-3/04): tek yeterlilik kaydı, iki grup terimi (is-makineleri + lojistik)', JSON.stringify(Q.twogroups.sectors.slice().sort()) === JSON.stringify(['is-makineleri', 'lojistik']), JSON.stringify(Q.twogroups.sectors));
 	b = (await get(Q.iplik.url)).body;
 	check('detay iplik: tek fiyat 6.500,00 TL SAYFADA TAM BİR KEZ, aside içinde; KDV + basım + kaynak + sayfa', count(b, /6\.500,00 TL/g) === 1 && b.indexOf('6.500,00 TL') > b.indexOf('<aside class="sticky-cta"') && /Fiyatlara %20 KDV dahildir\. 1\.500 TL MYK belge basım ücreti fiyatlara dahil değildir\./.test(b) && /2026 Yeni Meslekler Ücret Tarifesi/.test(b) && /Sayfa 4/.test(b));
 	check('detay iplik: revizyon gerçek değer (01), Seviye 2, eski qual-fee-section yok', /<strong>Revizyon<\/strong><span>01<\/span>/.test(b) && /Seviye 2/.test(b) && !/qual-fee-section/.test(b));

@@ -44,12 +44,13 @@ class MaviBelge_Core_Import_Managed_Fields {
 	const SECTOR_FIELDS = array( 'slug', 'name', 'description', 'icon_key', 'image_attachment_id' );
 
 	/**
-	 * mb_yeterlilik için yönetilen alanlar. `sector_term_id` ÇÖZÜLMÜŞ bir
-	 * bağımlılıktır (manifest'in `sector_slug`'ından türetilir) —
-	 * çözülemezse bu kaydın tamamı `blocked_dependency` olur, projeksiyon
+	 * mb_yeterlilik için yönetilen alanlar. `sector_term_ids` ÇÖZÜLMÜŞ bir
+	 * bağımlılıktır (manifest'in `sector_slugs` listesinden türetilir; ID'ye göre artan, benzersiz) —
+	 * tek grup bile çözülemezse bu kaydın tamamı `blocked_dependency` olur, projeksiyon
 	 * hiç üretilmez (bkz. MaviBelge_Core_Import_Dry_Run_Planner).
+	 * 2026-12-09 (0.5.7): eskiden tek `sector_term_id`; eski hash'ler legacy_qualification_hash_input() ile tanınır.
 	 */
-	const QUALIFICATION_FIELDS = array( 'title', 'myk_code', 'level', 'revision', 'record_status', 'sector_term_id' );
+	const QUALIFICATION_FIELDS = array( 'title', 'myk_code', 'level', 'revision', 'record_status', 'sector_term_ids' );
 
 	/**
 	 * mb_ucret için yönetilen alanlar. `qualification_post_id` ÇÖZÜLMÜŞ
@@ -91,6 +92,24 @@ class MaviBelge_Core_Import_Managed_Fields {
 	public static function legacy_fee_hash_input( array $feeFields ) {
 		$feeFields['record_status'] = self::FEE_INITIAL_RECORD_STATUS;
 		return $feeFields;
+	}
+
+	/**
+	 * 2026-12-09 — 0.5.6 ve öncesi yeterlilik hash girdisi: `sector_term_ids` yerine TEK `sector_term_id`. Yalnız saklanmış
+	 * eski bir `_mb_last_applied_hash`'i tanımak için; yeni hiçbir hash bununla YAZILMAZ. Çok terimli alanların eski
+	 * karşılığı yoktur (o sürümler yalnız tek grup yazabiliyordu): null döner.
+	 *
+	 * @param array $qualificationFields QUALIFICATION_FIELDS anahtarlı alanlar.
+	 * @return array|null
+	 */
+	public static function legacy_qualification_hash_input( array $qualificationFields ) {
+		if ( ! isset( $qualificationFields['sector_term_ids'] ) || ! is_array( $qualificationFields['sector_term_ids'] ) || 1 !== count( $qualificationFields['sector_term_ids'] ) ) {
+			return null;
+		}
+		$ids = array_values( $qualificationFields['sector_term_ids'] );
+		unset( $qualificationFields['sector_term_ids'] );
+		$qualificationFields['sector_term_id'] = $ids[0];
+		return $qualificationFields;
 	}
 
 	/**
@@ -263,7 +282,8 @@ class MaviBelge_Core_Import_Managed_Fields {
 	 *   kaydı — ÇAĞRIDAN ÖNCE
 	 *   `MaviBelge_Core_Import_Record_Validator::validate_qualification()`
 	 *   ile doğrulanmış olmalı.
-	 * @param array $resolvedDependencies array{sector_term_id: int} — zorunlu, her zaman çözülebilir olmalı (sektör manifesti zaten kapalı bir küme).
+	 * @param array $resolvedDependencies array{sector_term_ids: int[]} — zorunlu; her grup çözülmüş olmalı (sektör manifesti kapalı küme).
+	 *   Liste ID'ye göre artan ve benzersiz yazılır (mevcut-durum kurucusuyla aynı kanonik biçim).
 	 * @return array{fields: array}
 	 */
 	public static function project_qualification( array $qualificationRecord, array $resolvedDependencies ) {
@@ -280,7 +300,7 @@ class MaviBelge_Core_Import_Managed_Fields {
 				// bozuk/eksik bir planned_record_status artık aynı hash'e
 				// sessizce giremez — doğrulama başarısız olur, projeksiyon hiç çağrılmaz.
 				'record_status'  => $qualificationRecord['planned_record_status'],
-				'sector_term_id' => (int) $resolvedDependencies['sector_term_id'],
+				'sector_term_ids' => self::canonical_term_ids( $resolvedDependencies['sector_term_ids'] ),
 			),
 		);
 	}
@@ -338,5 +358,27 @@ class MaviBelge_Core_Import_Managed_Fields {
 				'valid_until'                 => $feeRecord['planned_valid_until'],
 			),
 		);
+	}
+	/**
+	 * 2026-12-09 — terim ID listesinin kanonik biçimi: int, benzersiz, artan. Bozuk değer (pozitif tam sayı olmayan) projeksiyona
+	 * sessizce girmesin diye InvalidArgumentException fırlatılır (planlayıcı yalnız doğrulanmış ID'leri verir).
+	 *
+	 * @param mixed $ids
+	 * @return int[]
+	 */
+	public static function canonical_term_ids( $ids ) {
+		if ( ! is_array( $ids ) || array() === $ids ) {
+			throw new InvalidArgumentException( 'sector_term_ids boş olmayan bir liste olmalı.' );
+		}
+		$out = array();
+		foreach ( $ids as $id ) {
+			if ( ! is_int( $id ) || $id <= 0 ) {
+				throw new InvalidArgumentException( 'sector_term_ids yalnız pozitif tam sayı içerebilir.' );
+			}
+			$out[ $id ] = $id;
+		}
+		$out = array_values( $out );
+		sort( $out, SORT_NUMERIC );
+		return $out;
 	}
 }

@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["schema_version", "record_type", "count"],
   "properties": {
-    "schema_version": { "type": "string", "const": "2.0.0" },
+    "schema_version": { "type": "string", "enum": ["2.0.0", "3.0.0"], "description": "Dosya türüne özel TAM değer validate-manifest-set.js ENVELOPE_CONTRACTS.schemaVersion'dadır: yeterlilik 3.0.0 (2026-12-09, sector_slugs), diğerleri 2.0.0." },
     "record_type": { "type": "string", "enum": ["sector", "qualification", "fee", "news", "reference", "faq", "mapping", "unmatched_fee"] },
     "count": { "type": "integer", "minimum": 0 },
     "counts": { "type": "object", "description": "Yalnız fees.manifest.json'da: sayım özeti (priceOptionsTotal, pricingSingle, pricingMulti, multiOptionsTotal, feesWithCode, feesWithoutCode, linkedCount)." },

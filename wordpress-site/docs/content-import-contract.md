@@ -4,6 +4,8 @@
 >
 > Bu belge kod bloğu değil sözleşmedir. Kabul edilen üretim kısıtları (PHP 7.3 vb.) için `AGENTS.md` §8. Katalog tarafı için `raporlar/veri-aktarim-raporlari/`.
 
+> **2026-12-09 — katalog tarafı notu (eklenti 0.5.7):** yeterlilik manifesti şema **3.0.0**: `sector_slug` yerine sıralı, tekil `sector_slugs` dizisi; yönetilen alan `sector_term_ids` (sıralı int listesi). 0.5.6 ve öncesinin tek `sector_term_id` hash'i eski biçim olarak tanınır (içerik aynıysa `unchanged`). Ücret `source_key`'i değişmez (`fee:<eski-grup>:<düzey>:<meslek>`); düzeltilen 15 ücretin doğal anahtarı eski + yeni grubu tarar, böylece yinelenen kayıt oluşmaz. Mevcut veride grup değişikliği tam aktarımla DEĞİL, dar bakım aracıyla yapılır: [`admin-import-operations.md`](admin-import-operations.md) §8.4.
+
 ## 1. Kaynak ve manifest
 
 | | Haber | Referans |

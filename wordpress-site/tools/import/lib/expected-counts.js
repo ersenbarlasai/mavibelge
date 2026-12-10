@@ -1,13 +1,17 @@
 'use strict';
 /**
  * Faz 6A Tam Kapsam ve Sayaç Kapanışı — the ONE place the 9 documented,
- * doğrulanmış source counts (14/83/103/145/87/16/58/84/19) live. Both
+ * doğrulanmış source counts (15/83/103/145/87/16/58/84/19) live. Both
  * build-manifest.js (its own EXPECTED gate, unchanged behavior) and
  * lib/validate-manifest-set.js (cardinality binding, §3) import this
  * SAME object — no second, driftable copy of these numbers exists.
  */
+/**
+ * sectors: 2026-12-09'dan beri 15 = dondurulmuş sectors.js'teki 14 satır + düzeltme katmanının eklediği Elektrik tarife grubu
+ * (data/content/tariff-group-corrections.json). Eski 14 sayısı, yanlış eşlemeyi (ELEKTRİK GRUBU -> enerji) korumak için tutulmadı.
+ */
 const EXPECTED = {
-	sectors: 14,
+	sectors: 15,
 	qualifications: 83,
 	fees: 103,
 	priceOptionsTotal: 145,

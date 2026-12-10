@@ -126,6 +126,9 @@ require_once dirname( __DIR__ ) . '/includes/import/class-import-wp-audit-sink.p
 require_once dirname( __DIR__ ) . '/includes/import/class-import-wp-image-map-store.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-page-publisher.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-fee-publisher.php';
+require_once dirname( __DIR__ ) . '/includes/import/interface-import-group-correction-store.php';
+require_once dirname( __DIR__ ) . '/includes/import/class-import-group-correction.php';
+require_once dirname( __DIR__ ) . '/includes/import/class-import-wp-group-correction-store.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-runtime-factory.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-admin-gates.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-admin-run-service.php';

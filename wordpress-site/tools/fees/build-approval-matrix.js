@@ -54,7 +54,7 @@ const APPROVED_PUBLICATION_RECORDS = {
 };
 
 const HOLD_REASONS = ['pdf_mismatch', 'pdf_unreadable', 'name_differs_from_pdf', 'duplicate_qualification_link'];
-const PUBLICATION_NOTES = ['vat_rule_institution_decision', 'unlinked_listed_without_qualification'];
+const PUBLICATION_NOTES = ['vat_rule_institution_decision', 'unlinked_listed_without_qualification', 'approval_carried_over_group_correction'];
 
 /** PHP MaviBelge_Core_Import_Hash ile AYNI kanonik JSON: anahtarlar özyinelemeli sıralı, liste sırası korunur, float yok. */
 function canonicalJson(value) {
@@ -75,11 +75,16 @@ function canonicalJson(value) {
 	return JSON.stringify(canon(value));
 }
 
-/** PDF grup başlığı -> bu gruba düşmesi beklenen manifest sektör slug'ları (tarife düzeni; MYK sektörü DEĞİL). */
+/**
+ * PDF grup başlığı -> bu gruba düşmesi ZORUNLU site meslek grubu slug'ları (tarife grubu; MYK'nın resmî sektör sınıflaması DEĞİL).
+ * 2026-12-09 müşteri talimatı: "MESLEK GRUPLARI ... FİYAT BİLGİSİNDEKİ GRUPLARA GÖRE YAPILACAK." Grup farkı artık MISMATCH'tir
+ * (eskiden yalnız INFO idi; Elektrik grubunun Enerji'ye, liman mesleklerinin İş Makineleri'ne düşmesi bu yüzden yakalanmadı).
+ * MERMER & MADEN tek PDF başlığıdır; sitede iki grup (maden, mermer) olarak kalır (birleştirme ayrı kurum kararı).
+ */
 const GROUP_SECTORS = {
 	'MAKİNE GRUBU': ['makine'],
 	'ENERJİ GRUBU': ['enerji'],
-	'ELEKTRİK GRUBU': ['enerji'],
+	'ELEKTRİK GRUBU': ['elektrik'],
 	'ULAŞTIRMA&LOJİSTİK GRUBU': ['lojistik'],
 	'METALURJİ GRUBU': ['metalurji'],
 	'MERMER &MADEN GRUBU': ['maden', 'mermer'],
@@ -147,6 +152,7 @@ function loadInputs(opts) {
 	const qualsDoc = opts.quals || readJson(path.join(WS, 'data', 'content', 'qualifications.manifest.json'));
 	const sectorsDoc = opts.sectors || readJson(path.join(WS, 'data', 'content', 'sectors.manifest.json'));
 	const obsDoc = opts.obs || readJson(path.join(__dirname, 'pdf-observations.json'));
+	const corrDoc = opts.corrections || readJson(path.join(WS, 'data', 'content', 'tariff-group-corrections.json'));
 	const errors = [];
 	const records = feesDoc.records;
 	if (!Array.isArray(records) || records.length !== 103) errors.push('fees.manifest.json: 103 kayıt beklenir, ' + (records ? records.length : 'yok'));
@@ -195,7 +201,8 @@ function loadInputs(opts) {
 		if (r.qualification_source_key) qLinkCount.set(r.qualification_source_key, (qLinkCount.get(r.qualification_source_key) || 0) + 1);
 	});
 	const sectorNames = new Map((sectorsDoc.records || []).map((s) => [s.slug, s.name]));
-	return { feesDoc, qualsDoc, sectorsDoc, obsDoc, qBySourceKey, qLinkCount, sectorNames };
+	const feeGroupChanges = new Map((corrDoc.fee_group_changes || []).map((c) => [c.source_key, c]));
+	return { feesDoc, qualsDoc, sectorsDoc, obsDoc, corrDoc, qBySourceKey, qLinkCount, sectorNames, feeGroupChanges };
 }
 
 function unlinkedEvidence(rec, qualsDoc) {
@@ -271,7 +278,7 @@ function verifyRecord(rec, obs, ctx) {
 	const allowed = GROUP_SECTORS[obs.group] || [];
 	checks.sector = allowed.indexOf(rec.sector_slug) !== -1 ? 'GRUP_UYUMLU' : 'GRUP_FARKLI';
 	if (checks.sector === 'GRUP_FARKLI') {
-		diffs.push({ kind: 'INFO', text: 'sektör: PDF grubu "' + obs.group + '" (beklenen sektör: ' + allowed.join('/') + ') ≠ manifest sektörü "' + rec.sector_slug + '"; sektör MYK yeterlilik manifestinden gelir, PDF yalnız tarife düzenidir' });
+		diffs.push({ kind: 'MISMATCH', text: 'meslek grubu: PDF grubu "' + obs.group + '" (beklenen site grubu: ' + (allowed.length ? allowed.join('/') : 'TANIMSIZ') + ') ≠ manifest grubu "' + rec.sector_slug + '" (2026-12-09 kararı: gruplar fiyat tarifesindeki gruplara göre)' });
 	}
 	// 8) bağlantı / MYK kodu (PDF'lerde MYK kodu YOKTUR; ikinci bağımsız kaynak: qualifications.manifest.json)
 	let qual = null;
@@ -284,7 +291,7 @@ function verifyRecord(rec, obs, ctx) {
 			const problems = [];
 			if (qual.code !== rec.qualification_code) problems.push('kod');
 			if (qual.level !== rec.level) problems.push('seviye');
-			if (qual.sector_slug !== rec.sector_slug) problems.push('sektör');
+			if (!Array.isArray(qual.sector_slugs) || qual.sector_slugs.indexOf(rec.sector_slug) === -1) problems.push('sektör');
 			const baseName = (n) => normName(String(n).replace(/\s*\([^)]*\)\s*$/, ''));
 			if (baseName(qual.name) !== baseName(rec.profession_name)) problems.push('ad');
 			else if (normName(qual.name) !== normName(rec.profession_name)) diffs.push({ kind: 'INFO', text: 'ücret adı yeterlilik adına parantez ayrımı ekler: "' + rec.profession_name + '" ↔ yeterlilik "' + qual.name + '"' });
@@ -321,12 +328,39 @@ function publicationDecision(rec, v, linked, ctx) {
 	const hold = [];
 	if (v.verdict === 'MISMATCH') hold.push('pdf_mismatch');
 	if (v.verdict === 'UNREADABLE') hold.push('pdf_unreadable');
-	const approved = APPROVED_PUBLICATION_RECORDS[rec.source_key] === recordDigest(rec);
+	const approval = approvalStatus(rec, ctx);
+	const approved = approval.approved;
 	if (!approved && v.checks.name === 'AD_FARKI') hold.push('name_differs_from_pdf');
 	if (!approved && linked && (ctx.qLinkCount.get(rec.qualification_source_key) || 0) > 1) hold.push('duplicate_qualification_link');
 	const notes = ['vat_rule_institution_decision'];
 	if (!linked) notes.push('unlinked_listed_without_qualification');
-	return { decision: hold.length ? 'hold' : 'publish', hold_reasons: hold, notes };
+	if (approval.via === 'group_correction') notes.push('approval_carried_over_group_correction');
+	return { decision: hold.length ? 'hold' : 'publish', hold_reasons: hold, notes, approval };
+}
+
+/**
+ * 2026-10-20 kayıt-özetine bağlı onayın sürekliliği (2026-12-09 grup düzeltmesi). Onay YAYILMAZ; yalnız şu iki durumda geçerlidir:
+ *  (a) 'exact'            — güncel kaydın özeti onaylı özetle aynı;
+ *  (b) 'group_correction' — kayıt için düzeltme katmanında grup değişikliği VAR ve kaydın sector_slug'ı düzeltmenin `from`
+ *      değerine geri alındığında özet onaylı özetle BİREBİR aynı. Kanonik özet tüm alanları kapsadığından bu, ad/tutar/seçenek/
+ *      seviye/KDV/bağlantı dahil sector_slug DIŞINDA HİÇBİR alanın değişmediğinin kanıtıdır.
+ * Diğer her durumda onay yoktur (bekletme nedenleri normal kurallarla uygulanır).
+ */
+function approvalStatus(rec, ctx) {
+	const approvedHash = APPROVED_PUBLICATION_RECORDS[rec.source_key];
+	if (!approvedHash) return { approved: false, via: null };
+	const current = recordDigest(rec);
+	if (approvedHash === current) return { approved: true, via: 'exact', approved_sha256: approvedHash, current_sha256: current };
+	const change = ctx.feeGroupChanges ? ctx.feeGroupChanges.get(rec.source_key) : null;
+	if (change && change.to === rec.sector_slug) {
+		const uncorrected = JSON.parse(JSON.stringify(rec));
+		uncorrected.sector_slug = change.from;
+		const uncorrectedHash = recordDigest(uncorrected);
+		if (uncorrectedHash === approvedHash) {
+			return { approved: true, via: 'group_correction', approved_sha256: approvedHash, uncorrected_sha256: uncorrectedHash, current_sha256: current, from: change.from, to: change.to };
+		}
+	}
+	return { approved: false, via: 'digest_mismatch', approved_sha256: approvedHash, current_sha256: current };
 }
 
 /** Ücret manifest kaydının kanonik SHA-256'sı (PHP: MaviBelge_Core_Import_Hash::hash($record)). */
@@ -524,9 +558,43 @@ function renderOutputs(opts) {
 		BATCHES_PUBLISH: Math.ceil(S.publish / 10),
 		HOLD_LINES: holdRows.map((r) => '- #' + (r.i + 1) + ' `' + r.rec.source_key + '` — ' + r.rec.profession_name + ' (seviye ' + r.rec.level + '): ' + r.pub.hold_reasons.map((c) => HOLD_LABELS[c]).join('; ')).join('\n'),
 	});
+	outputs['grup-duzeltme-onay-surekliligi.md'] = continuityReport(rows, ctx);
 	const dataOutputs = {};
 	dataOutputs[PUBLICATION_FILE] = JSON.stringify(publicationManifest(rows), null, 2) + '\n';
 	return { outputs, dataOutputs, S, rows };
+}
+
+/** 2026-12-09 grup düzeltmesi: düzeltilen 15 ücret + 6 onaylı kaydın onay sürekliliği kanıtı (denetlenebilir, deterministik). */
+function continuityReport(rows, ctx) {
+	const c = ctx.corrDoc;
+	const changed = rows.filter((r) => ctx.feeGroupChanges.has(r.rec.source_key));
+	const approvedRows = rows.filter((r) => APPROVED_PUBLICATION_RECORDS[r.rec.source_key]);
+	const L = [];
+	L.push('# 2026 ücret tarifesi — meslek grubu düzeltmesi ve onay sürekliliği');
+	L.push('');
+	L.push('> Üretici: `wordpress-site/tools/fees/build-approval-matrix.js --write` (deterministik; elle düzenlenmez).');
+	L.push('> Düzeltme katmanı: `wordpress-site/data/content/tariff-group-corrections.json` — sürüm `' + c.correction_version + '`, karar tarihi ' + c.decided_on + '.');
+	L.push('> Gerekçe: ' + c.basis);
+	L.push('');
+	L.push('Tarife grubu, MYK\'nın resmî sektör sınıflaması değildir; sitedeki meslek grupları 2026-12-09 kararıyla fiyat tarifesindeki gruplara göre düzenlenir. Ücret `source_key` kimlikleri dondurulmuştur (ilk segment kaynaktaki eski grubu taşır; yeni kayıt sayılmaz).');
+	L.push('');
+	L.push('## 1. Grubu değişen ' + changed.length + ' ücret kaydı');
+	L.push('');
+	L.push(renderMdTable(['#', 'source_key (değişmez)', 'meslek', 'sv', 'MYK kodu', 'eski grup', 'yeni grup', 'PDF kanıtı', 'karar'], changed.map((r) => {
+		const ch = ctx.feeGroupChanges.get(r.rec.source_key);
+		return [r.i + 1, r.rec.source_key, r.rec.profession_name, r.rec.level, r.rec.qualification_code || '—', ch.from, ch.to, ch.evidence.pdf + ' s.' + ch.evidence.page + ' "' + ch.evidence.group + '"', r.pub.decision];
+	})).trimEnd());
+	L.push('');
+	L.push('## 2. 2026-10-20 kayıt-özetine bağlı ' + approvedRows.length + ' onayın durumu');
+	L.push('');
+	L.push('Onay yayılmaz. `group_correction` sürekliliği yalnız şu koşulda kabul edilir: kayıt düzeltme katmanında listelidir ve `sector_slug` düzeltmenin `from` değerine geri alındığında kanonik özet onaylı özetle birebir aynıdır (yani `sector_slug` dışında hiçbir alan değişmemiştir).');
+	L.push('');
+	L.push(renderMdTable(['source_key', 'süreklilik', 'onaylı özet', 'düzeltme öncesi özet', 'güncel özet', 'yayın kararı'], approvedRows.map((r) => {
+		const a = r.pub.approval;
+		return [r.rec.source_key, a.via || 'yok', '`' + a.approved_sha256 + '`', a.uncorrected_sha256 ? '`' + a.uncorrected_sha256 + '`' : '—', '`' + a.current_sha256 + '`', r.pub.decision];
+	})).trimEnd());
+	L.push('');
+	return L.join('\n') + '\n';
 }
 
 /** data/content/fee-publication.manifest.json — kayıt başına yayın kararı (eklenti salt okur; sözleşme: Fee_Publisher). */
@@ -549,7 +617,7 @@ function publicationManifest(rows) {
 	};
 }
 
-module.exports = { build, renderOutputs, verifyRecord, loadInputs, normName, extractCodes, fmtKurus, canonicalJson, recordDigest, publicationDecision, GROUP_SECTORS, OUT_DIR, DATA_DIR, PUBLICATION_FILE, HOLD_REASONS, PUBLICATION_NOTES, INSTITUTION_DECISIONS, MATRIX_HEADERS };
+module.exports = { build, renderOutputs, verifyRecord, loadInputs, normName, extractCodes, fmtKurus, canonicalJson, recordDigest, publicationDecision, approvalStatus, APPROVED_PUBLICATION_RECORDS, GROUP_SECTORS, OUT_DIR, DATA_DIR, PUBLICATION_FILE, HOLD_REASONS, PUBLICATION_NOTES, INSTITUTION_DECISIONS, MATRIX_HEADERS };
 
 if (require.main === module) {
 	const mode = process.argv[2];

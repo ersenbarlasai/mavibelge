@@ -45,6 +45,12 @@ files.forEach((f) => {
 // Faz 16 — statik referansın tanıtım ("Demo") metni gerçek, çalışan sayfayı yanlış anlatıyordu. YALNIZ bu sayfalar için,
 // kullanıcı talimatıyla (2026-10-20) gerçek işlevi anlatan metin kullanılır; kaynak HTML (tanitim-site) DEĞİŞTİRİLMEZ.
 const OVERRIDES = {
+	// 2026-12-09 — meslek grupları fiyat tarifesindeki gruplara göre düzeltildi (Elektrik ayrı grup; 14 -> 15). Referanstaki
+	// sabit "14 sektörde" sayısı artık yanlış; sayı içermeyen, kalıcı ifade kullanılır (başlık aynen korunur).
+	'front-page': {
+		title: 'Mavi Belge — Mesleki Yeterlilik Sınav ve Belgelendirme Kuruluşu',
+		description: 'Mavi Belge; MYK yetkili, TÜRKAK akreditasyonlu, farklı meslek gruplarında mesleki yeterlilik sınav ve belgelendirme hizmeti sunan kuruluştur.',
+	},
 	'online-basvuru': {
 		title: 'Online Başvuru — Mavi Belge',
 		description: 'Mesleki yeterlilik sınavı için online başvuru: başvurulacak meslek ve sınav alanını seçin, kişisel bilgilerinizi ve belgelerinizi iletin.',

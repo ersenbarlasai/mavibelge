@@ -49,9 +49,9 @@
     },
     {
       "id": "count_sectors",
-      "label": "Sektör sayısı = 14",
+      "label": "Sektör sayısı = 15",
       "ok": true,
-      "detail": "14"
+      "detail": "15"
     },
     {
       "id": "count_qualifications",
@@ -127,7 +127,7 @@
     },
     {
       "id": "qualification_sector_refs",
-      "label": "Her yeterlilik kaydının sector_slug'ı gerçek sektör manifestinde var",
+      "label": "Her yeterlilik kaydının sector_slugs grupları gerçek sektör manifestinde var",
       "ok": true,
       "detail": ""
     },
@@ -153,7 +153,7 @@
       "id": "index_sequence_sectors",
       "label": "sectors: source_index 0..n-1 aralığında atlama/tekrar yok",
       "ok": true,
-      "detail": "0,1,2,3,4,5,6,7,8,9,10,11,12,13"
+      "detail": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14"
     },
     {
       "id": "index_sequence_qualifications",
@@ -183,7 +183,7 @@
       "id": "mapping_row_count",
       "label": "Eşleştirme dosyası satır sayısı = sektör+yeterlilik+ücret toplamı",
       "ok": true,
-      "detail": "200 / 200"
+      "detail": "201 / 201"
     },
     {
       "id": "no_forbidden_content",

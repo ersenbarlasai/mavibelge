@@ -257,17 +257,18 @@
     {
       "source_index": 24,
       "source_key": "fee:is-makineleri:3:mobil-vinc-operatoru-mhc-sahil-ve-gemi-vinci",
-      "record_sha256": "db03ad1fd05c6f02e1a5bbfafcbbbb15cd1a7f21cfbb36bf8bd48ad9b4a1d0c3",
+      "record_sha256": "0fbf70225988bf4357e254fc7899ab0797e84556f9f8f2b614d7baccc2f17f7c",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
-        "vat_rule_institution_decision"
+        "vat_rule_institution_decision",
+        "approval_carried_over_group_correction"
       ]
     },
     {
       "source_index": 25,
       "source_key": "fee:is-makineleri:3:liman-rtg-operatoru",
-      "record_sha256": "211b94d55189be8e4a76d90e27ed2a3151debcf63aa1a19b36e07d590623044c",
+      "record_sha256": "b71cd081d1f9878d5acfbfee1e57b44822d228a6faed6fd7d5b57badb93065a7",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -277,7 +278,7 @@
     {
       "source_index": 26,
       "source_key": "fee:is-makineleri:3:liman-forklift-operatoru",
-      "record_sha256": "04c02c19d4a6b5ac3c135cebeeddf22b416a13032504aa2d1c0db6ee39a63698",
+      "record_sha256": "69c5d7dae0570292d57c99cc4fbebbbb6df62ea2f95571d64d265b3aa2825140",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -307,7 +308,7 @@
     {
       "source_index": 29,
       "source_key": "fee:is-makineleri:3:liman-saha-istif-makineleri-operatoru-crs-ve-ecs",
-      "record_sha256": "4c1c270f2f57eda794b476df1dde960ee4fe13bc99a52def6771f78ee77358ff",
+      "record_sha256": "c4911abd28343dab5e45888d1a61499954506e2b12edb3765eee215ee3e3028c",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -317,7 +318,7 @@
     {
       "source_index": 30,
       "source_key": "fee:is-makineleri:3:liman-ssg-operatoru",
-      "record_sha256": "b8bcddfceaed794a614a40cd74411a4df761c9c3f3454e38568573b9093ad4f0",
+      "record_sha256": "f151c4f6210da684d17820ce47120df71f1eda1089a90474d2f788d3051162f3",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -327,7 +328,7 @@
     {
       "source_index": 31,
       "source_key": "fee:is-makineleri:3:terminal-cekici-operatoru",
-      "record_sha256": "e490e53740a9b9e0af731a49239ca89edf81726dd935a596b0d33a32e99d6b01",
+      "record_sha256": "b2f19982deff9997f2b8e2de2337d618331c70dbbf93a716c6b9712edce59d23",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -507,7 +508,7 @@
     {
       "source_index": 49,
       "source_key": "fee:enerji:5:isletme-elektrik-bakimcisi",
-      "record_sha256": "41373561dfb993fdffce69293d28d1c02479855d3b6f851093a4653096d8f7f0",
+      "record_sha256": "d8be5c0bf34f0c2b56a31cfa78b308854bf8b3cff90601300462b3952f73ed83",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -517,7 +518,7 @@
     {
       "source_index": 50,
       "source_key": "fee:enerji:3:elektrik-pano-montajcisi",
-      "record_sha256": "5c1d4a525f8f88b368f2af708dc4f11a15206f0f8143b8aad0e49989832b0d4a",
+      "record_sha256": "8374c26a38c3bd3e67eddda49575f4bf67ab78c02dee87acb20b2c5240447084",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -527,7 +528,7 @@
     {
       "source_index": 51,
       "source_key": "fee:enerji:3:elektrik-tesisatcisi",
-      "record_sha256": "eb3f19f3f62f781e42896c84a46cb758178d9aed9c654b41be8aa1244b6aa6b6",
+      "record_sha256": "abeb5ff750cd57281d8e6f758f4c4572d54cf22c78119f161b58936cfbabfd0c",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -537,7 +538,7 @@
     {
       "source_index": 52,
       "source_key": "fee:enerji:4:elektrik-tesisatcisi",
-      "record_sha256": "75396edbc0bdc504ffc43b3e372f3f106eaccf409b993ae9ed14a03fa8d50896",
+      "record_sha256": "bd2bc56b568cc244d84ea60811340990af08f49d71aa1ebc860dcc94a8e71cf9",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -547,7 +548,7 @@
     {
       "source_index": 53,
       "source_key": "fee:enerji:3:elektro-mekanik-montaj-iscisi",
-      "record_sha256": "f89c3518dfd373e64078617a295a29032b12b94379f4fd8bcbb44fbcb0b27ba4",
+      "record_sha256": "ae76214c7be1dd4e0c2c5f63ccc9ed010aee8a0bcbc16a3709cdb81e2aaf4330",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -667,7 +668,7 @@
     {
       "source_index": 65,
       "source_key": "fee:makine:3:metal-kesimci",
-      "record_sha256": "86ca863b936d50dfaae461bddc57d02a254cee85372982e17e5868dbefd0c443",
+      "record_sha256": "18982b68e549f4aee93135f2575cba7a18fcf7844847eefba041237d47985561",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -677,7 +678,7 @@
     {
       "source_index": 66,
       "source_key": "fee:makine:4:metal-kesim-operatoru",
-      "record_sha256": "a3a4c066c1e593d896b41c827031d7355f27bb0323c36cb31a161d236f7b400c",
+      "record_sha256": "9f2dc119c878d65e12633ec9d3bcf8daad281307443cf92007914d81a8a7ca44",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
@@ -687,21 +688,23 @@
     {
       "source_index": 67,
       "source_key": "fee:makine:3:metal-levha-isleme-tezg-h-iscisi",
-      "record_sha256": "9ff25ebd0643fa08e4c3bd50bf55b770bd78f8b40b313ba863bd35e8283fab80",
+      "record_sha256": "742bdafc3bedd34a4049a5930e6c1319575d81766259f9925ecc2bfe9afafee1",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
-        "vat_rule_institution_decision"
+        "vat_rule_institution_decision",
+        "approval_carried_over_group_correction"
       ]
     },
     {
       "source_index": 68,
       "source_key": "fee:makine:4:metal-levha-isleme-tezg-h-operatoru",
-      "record_sha256": "018ca611eb5190af6e562285c68afbca47ab296526a0733fe0ae1286cfa5039f",
+      "record_sha256": "081f1d1b265f167f1e776d5da7e8fd7ab77d7b28b25689ac5e4ffdd2bd426ea0",
       "decision": "publish",
       "hold_reasons": [],
       "notes": [
-        "vat_rule_institution_decision"
+        "vat_rule_institution_decision",
+        "approval_carried_over_group_correction"
       ]
     },
     {

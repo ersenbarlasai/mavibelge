@@ -107,6 +107,18 @@ class MaviBelge_Core_Import_Apply_Page {
 		self::dispatch( 'deactivate_fees' );
 	}
 
+	public static function handle_preview_group_correction() {
+		self::dispatch( 'preview_group_correction' );
+	}
+
+	public static function handle_apply_group_correction() {
+		self::dispatch( 'apply_group_correction' );
+	}
+
+	public static function handle_rollback_group_correction() {
+		self::dispatch( 'rollback_group_correction' );
+	}
+
 	/**
 	 * Tek dağıtıcı. Sıra: kapı seviyesi -> kapalı request şekli -> action'a özel nonce -> servis.
 	 * Kapılar başarısızsa servis HİÇ oluşturulmaz.
@@ -178,6 +190,15 @@ class MaviBelge_Core_Import_Apply_Page {
 			case 'deactivate_fees':
 				$result = $service->deactivate_fees( $data['plan_digest'], $data['confirm_phrase'], $data['expected_remaining'] );
 				break;
+			case 'preview_group_correction':
+				$result = $service->preview_group_correction();
+				break;
+			case 'apply_group_correction':
+				$result = $service->apply_group_correction( $data['plan_digest'], $data['confirm_phrase'] );
+				break;
+			case 'rollback_group_correction':
+				$result = $service->rollback_group_correction( $data['rollback_digest'], $data['confirm_phrase'] );
+				break;
 			default: // advance_rollback
 				$result = $service->advance_rollback( $data['run_uid'], $data['expected_checkpoint'] );
 				break;
@@ -232,6 +253,7 @@ class MaviBelge_Core_Import_Apply_Page {
 		self::render_runs( $service->list_runs() );
 		self::render_publish();
 		self::render_fee_publish();
+		self::render_group_correction();
 		echo '<div id="mb-import-status" class="notice inline" role="status" aria-live="polite" style="display:none"><p></p></div>';
 	}
 
@@ -323,6 +345,24 @@ class MaviBelge_Core_Import_Apply_Page {
 		echo '<p><label for="mb-fee-deactivate-phrase"><strong>Geri alma onay ifadesi</strong> — aynen yazın: <code id="mb-fee-deactivate-phrase-hint"></code></label><br />';
 		echo '<input type="text" id="mb-fee-deactivate-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
 		echo '<button type="button" class="button" id="mb-start-fee-deactivate">Bu aracın yayınladıklarını taslağa al</button></p>';
+		echo '</div>';
+	}
+
+	/** 2026-12-09 — mevcut veride YALNIZ meslek grubu alanlarını düzeltir (tüm ücretleri yeniden içe aktarmaz). */
+	private static function render_group_correction() {
+		echo '<h3>7) Meslek grubu düzeltmesi (' . esc_html( MaviBelge_Core_Import_Group_Correction::CORRECTION_VERSION ) . ')</h3>';
+		echo '<p>Fiyat tarifesindeki gruplara göre: liman meslekleri <em>Lojistik</em>, elektrik meslekleri yeni <em>Elektrik</em> grubu, metal kesim/levha meslekleri <em>Metal</em>. Yalnız grup alanı yazılır; ad, fiyat, seçenek, düzey, kod ve yayın durumu <strong>değişmez</strong>. Paneldeki yönetici düzenlemeleri ezilmez. Hiçbir kayıt veya terim silinmez. Önizleme salt okunurdur; uygulama tek işlemde yapılır, ikinci çalıştırma değişiklik yapmaz; geri alma yalnız bu aracın yazdığı değerler o zamandan beri değişmemişse çalışır.</p>';
+		echo '<p><button type="button" class="button" id="mb-preview-group-correction">Grup düzeltme önizlemesi (salt okunur)</button></p>';
+		echo '<div id="mb-group-correction-result" style="display:none;max-width:1100px"></div>';
+		echo '<div id="mb-group-correction-confirm" style="display:none;max-width:820px">';
+		echo '<p><label for="mb-group-apply-phrase"><strong>Uygulama onay ifadesi</strong> — aynen yazın: <code id="mb-group-apply-phrase-hint"></code></label><br />';
+		echo '<input type="text" id="mb-group-apply-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
+		echo '<button type="button" class="button button-primary" id="mb-start-group-apply">Grupları düzelt</button></p>';
+		echo '</div>';
+		echo '<div id="mb-group-rollback-confirm" style="display:none;max-width:820px">';
+		echo '<p><label for="mb-group-rollback-phrase"><strong>Geri alma onay ifadesi</strong> — aynen yazın: <code id="mb-group-rollback-phrase-hint"></code></label><br />';
+		echo '<input type="text" id="mb-group-rollback-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
+		echo '<button type="button" class="button" id="mb-start-group-rollback">Grup düzeltmesini geri al</button></p>';
 		echo '</div>';
 	}
 

@@ -89,9 +89,9 @@ test('taze üretim: haber 6, referans logosu 15, SSS 6; doğrulayıcı hatasız'
 	assert.strictEqual(base.files[FAQS_PATH].records.length, 6);
 	assert.deepStrictEqual(validate(freshFiles()), []);
 });
-test('sayı sabitleri: CONTENT_EXPECTED 6/15/6; katalog EXPECTED 14/83/103/145/87/16/58/84/19 DEĞİŞMEDİ', function () {
+test('sayı sabitleri: CONTENT_EXPECTED 6/15/6; katalog EXPECTED 15/83/103/145/87/16/58/84/19 (2026-12-09: sektör 14 -> 15, Elektrik tarife grubu)', function () {
 	assert.deepStrictEqual(CONTENT_EXPECTED, { news: 6, references: 15, faqs: 6 });
-	assert.deepStrictEqual(EXPECTED, { sectors: 14, qualifications: 83, fees: 103, priceOptionsTotal: 145, pricingSingle: 87, pricingMulti: 16, multiOptionsTotal: 58, feesWithCode: 84, feesWithoutCode: 19 });
+	assert.deepStrictEqual(EXPECTED, { sectors: 15, qualifications: 83, fees: 103, priceOptionsTotal: 145, pricingSingle: 87, pricingMulti: 16, multiOptionsTotal: 58, feesWithCode: 84, feesWithoutCode: 19 });
 });
 test('deterministik: iki taze üretim byte-eşit JSON (üç dosya)', function () {
 	const again = computeContent();
@@ -148,9 +148,9 @@ test('diskteki gerçek içerik manifestleri taze üretimle byte-eşit (yalnız o
 	assert.deepStrictEqual(cmp.mismatchDetails, []);
 	assert.strictEqual(cmp.matches, true);
 });
-test('katalog manifestleri DEĞİŞMEDİ: 14 / 83 / 103 kayıt; content/ altında beklenmeyen manifest dosyası yok', function () {
+test('katalog manifestleri: 15 / 83 / 103 kayıt (2026-12-09 grup düzeltmesi); content/ altında beklenmeyen manifest dosyası yok', function () {
 	const c = function (f) { return JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'content', f), 'utf8')).count; };
-	assert.strictEqual(c('sectors.manifest.json'), 14);
+	assert.strictEqual(c('sectors.manifest.json'), 15);
 	assert.strictEqual(c('qualifications.manifest.json'), 83);
 	assert.strictEqual(c('fees.manifest.json'), 103);
 	assert.deepStrictEqual(findUnexpectedContentFiles(DATA_DIR), []);

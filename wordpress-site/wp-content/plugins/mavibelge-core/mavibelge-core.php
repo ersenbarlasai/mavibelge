@@ -3,7 +3,7 @@
  * Plugin Name: Mavi Belge Core
  * Plugin URI: https://mavibelge.com.tr
  * Description: Mavi Belge kurumsal veri ve is kurallari eklentisi. Faz 2: icerik turleri, taksonomiler, alan sozlesmesi, rol/yetenek modeli ve denetim gunlugu temeli. Faz 2 duzeltme turlari: MYK/TL/yetki/yayin butunlugu, tek dogrulama servisi (Field_Repository), register_meta sanitize callback imza duzeltmesi, kismi fiyat listesi kaydi kapatildi, yetki belgeleri tutarlilastirildi. Faz 5: tema icin tek genel katalog servisi (Catalog_Service) - meslek/sektor arama, aktif tarife donemi kurallarina uyan ucret sorgulari - ve yonetim liste filtreleri. Veri importu, REST ve SEO hala kapsam disi.
- * Version: 0.5.6
+ * Version: 0.5.7
  * Requires at least: 6.9
  * Requires PHP: 7.3
  * Author: Mavi Belge
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MAVIBELGE_CORE_VERSION', '0.5.6' );
+define( 'MAVIBELGE_CORE_VERSION', '0.5.7' );
 define( 'MAVIBELGE_CORE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MAVIBELGE_CORE_URL', plugin_dir_url( __FILE__ ) );
 
@@ -144,6 +144,9 @@ require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-sector-image-ma
 require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-wp-image-map-store.php';
 require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-page-publisher.php';
 require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-fee-publisher.php';
+require_once MAVIBELGE_CORE_PATH . 'includes/import/interface-import-group-correction-store.php';
+require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-group-correction.php';
+require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-wp-group-correction-store.php';
 require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-runtime-factory.php';
 require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-admin-gates.php';
 require_once MAVIBELGE_CORE_PATH . 'includes/import/class-import-admin-run-service.php';

@@ -48,7 +48,12 @@ class MaviBelge_Core_Import_Record_Validator {
 	 * promptu §3 "Test kolaylığı için üretim doğrulamasını gevşetme").
 	 */
 	const SECTOR_SCHEMA_KEYS        = array( 'schema_version', 'source_key', 'source_index', 'slug', 'name', 'description', 'icon', 'image', 'source' );
-	const QUALIFICATION_SCHEMA_KEYS = array( 'schema_version', 'source_key', 'source_index', 'code', 'name', 'level', 'sector_slug', 'revision', 'has_revision', 'matches_legacy_revision_required_format', 'planned_record_status', 'source' );
+	/**
+	 * 2026-12-09 — yeterlilik şeması 3.0.0: tek `sector_slug` yerine `sector_slugs` (en az bir, benzersiz, sözlük sırasıyla sıralı).
+	 * Bir yeterlilik birden çok fiyat tarifesi grubunda olabilir (ör. 12UY0061-3/04 Mobil Vinç: is-makineleri + lojistik).
+	 */
+	const QUALIFICATION_SCHEMA_VERSION = '3.0.0';
+	const QUALIFICATION_SCHEMA_KEYS    = array( 'schema_version', 'source_key', 'source_index', 'code', 'name', 'level', 'sector_slugs', 'revision', 'has_revision', 'matches_legacy_revision_required_format', 'planned_record_status', 'source' );
 	const FEE_SCHEMA_KEYS           = array(
 		'schema_version', 'source_key', 'source_index', 'profession_name', 'level', 'sector_slug',
 		'qualification_code', 'qualification_source_key', 'pricing_type', 'price_options',
@@ -167,7 +172,9 @@ class MaviBelge_Core_Import_Record_Validator {
 		self::require_string( $record, 'code', $errors, 1 );
 		self::require_string( $record, 'name', $errors, 1 );
 		self::require_int( $record, 'level', $errors );
-		self::require_string( $record, 'sector_slug', $errors, 1 );
+		if ( ! array_key_exists( 'sector_slugs', $record ) || ! is_array( $record['sector_slugs'] ) || array() === $record['sector_slugs'] || array_values( $record['sector_slugs'] ) !== $record['sector_slugs'] ) {
+			$errors[] = 'sector_slugs boş olmayan sıralı bir liste olmalı.';
+		}
 		self::require_string( $record, 'revision', $errors, 0 );
 		self::require_bool( $record, 'has_revision', $errors );
 		self::require_bool( $record, 'matches_legacy_revision_required_format', $errors );
@@ -178,8 +185,8 @@ class MaviBelge_Core_Import_Record_Validator {
 			return self::fail( $errors );
 		}
 
-		if ( '2.0.0' !== $record['schema_version'] ) {
-			$errors[] = 'schema_version "2.0.0" olmalı.';
+		if ( self::QUALIFICATION_SCHEMA_VERSION !== $record['schema_version'] ) {
+			$errors[] = 'schema_version "' . self::QUALIFICATION_SCHEMA_VERSION . '" olmalı.';
 		}
 		if ( $record['source_index'] < 0 ) {
 			$errors[] = 'source_index negatif olamaz.';
@@ -190,8 +197,18 @@ class MaviBelge_Core_Import_Record_Validator {
 		if ( $record['level'] < 1 || $record['level'] > 8 ) {
 			$errors[] = 'level 1-8 aralığında olmalı.';
 		}
-		if ( ! MaviBelge_Core_Validator::is_valid_slug_format( $record['sector_slug'] ) || '' === $record['sector_slug'] ) {
-			$errors[] = 'sector_slug biçimi geçersiz.';
+		foreach ( $record['sector_slugs'] as $slug ) {
+			if ( ! is_string( $slug ) || '' === $slug || ! MaviBelge_Core_Validator::is_valid_slug_format( $slug ) ) {
+				$errors[] = 'sector_slugs içinde geçersiz biçimli grup var.';
+				break;
+			}
+		}
+		if ( empty( $errors ) ) {
+			$sorted = array_values( array_unique( $record['sector_slugs'] ) );
+			sort( $sorted, SORT_STRING );
+			if ( $sorted !== $record['sector_slugs'] ) {
+				$errors[] = 'sector_slugs benzersiz ve sözlük sırasıyla sıralı olmalı.';
+			}
 		}
 		if ( $record['has_revision'] ) {
 			if ( ! preg_match( '/^[0-9]{2}$/', $record['revision'] ) ) {
@@ -771,7 +788,11 @@ class MaviBelge_Core_Import_Record_Validator {
 			if ( null === $professionSlug ) {
 				$errors[] = 'profession_name geçersiz UTF-8 içeriyor; source_key formülü hesaplanamadı.';
 			} else {
-				$expectedSourceKey = 'fee:' . $record['sector_slug'] . ':' . $record['level'] . ':' . $professionSlug;
+				// 2026-12-09 — source_key KİMLİKTİR ve dondurulmuştur: grubu fiyat tarifesine göre düzeltilen 15 ücrette ilk segment
+				// kaynaktaki ESKİ grubu taşır. Yalnız MaviBelge_Core_Import_Group_Correction::FEE_GROUP_CHANGES'te BİREBİR (anahtar +
+				// from + to) kayıtlı kayıtlar için kimlik grubu `from` olur; diğer her ücrette formül eskisi gibi sector_slug'dır.
+				$identityGroup = MaviBelge_Core_Import_Group_Correction::fee_identity_group( $record['source_key'], $record['sector_slug'] );
+				$expectedSourceKey = 'fee:' . $identityGroup . ':' . $record['level'] . ':' . $professionSlug;
 				if ( $expectedSourceKey !== $record['source_key'] ) {
 					$errors[] = 'source_key, "fee:" + sector_slug + ":" + level + ":" + slugify(profession_name) formülüyle tutarlı değil.';
 				}
@@ -1631,10 +1652,18 @@ class MaviBelge_Core_Import_Record_Validator {
 		if ( ! is_string( $f['record_status'] ) || ! in_array( $f['record_status'], array( 'active', 'passive' ), true ) ) {
 			return false;
 		}
-		if ( ! is_int( $f['sector_term_id'] ) || $f['sector_term_id'] <= 0 ) {
+		if ( ! is_array( $f['sector_term_ids'] ) || array() === $f['sector_term_ids'] ) {
 			return false;
 		}
-		return true;
+		$prev = 0;
+		foreach ( $f['sector_term_ids'] as $i => $id ) {
+			// Kanonik biçim: sıralı liste, pozitif int, kesin artan (benzersiz).
+			if ( ! is_int( $i ) || ! is_int( $id ) || $id <= $prev ) {
+				return false;
+			}
+			$prev = $id;
+		}
+		return array_values( $f['sector_term_ids'] ) === $f['sector_term_ids'];
 	}
 
 	private static function validate_current_fee_fields( array $f ) {

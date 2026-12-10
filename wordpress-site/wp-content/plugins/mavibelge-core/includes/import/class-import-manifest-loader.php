@@ -285,6 +285,24 @@ class MaviBelge_Core_Import_Manifest_Loader {
 		return $errors;
 	}
 
+	/** 2026-12-09 — meslek grubu düzeltme katmanı (tools/import/build-manifest.js okur; doğrulama Group_Correction'dadır). */
+	const GROUP_CORRECTIONS_FILE = 'tariff-group-corrections.json';
+
+	/**
+	 * 2026-12-09 — düzeltme katmanını read_json_file() güvenli okuma kurallarıyla okur. Ham baytların CRLF->LF normalize
+	 * SHA-256'sı (`digest`) da döner (Node correctionsDigest() ile aynı kural; manifest zarf notuyla karşılaştırılır).
+	 *
+	 * @param string|null $baseDirOverride Bkz. load_all().
+	 * @return array{ok: bool, document: array|null, digest: string|null, errors: string[]}
+	 */
+	public static function load_group_corrections( $baseDirOverride = null ) {
+		$read = self::read_json_file( self::GROUP_CORRECTIONS_FILE, $baseDirOverride );
+		if ( ! $read['ok'] ) {
+			return array( 'ok' => false, 'document' => null, 'digest' => null, 'errors' => $read['errors'] );
+		}
+		return array( 'ok' => true, 'document' => $read['decoded'], 'digest' => $read['digest'], 'errors' => array() );
+	}
+
 	/** Faz 15 — ücret yayın kararı dosyası (tools/fees/build-approval-matrix.js üretir; doğrulama Fee_Publisher'dadır). */
 	const FEE_PUBLICATION_FILE = 'fee-publication.manifest.json';
 
@@ -372,7 +390,7 @@ class MaviBelge_Core_Import_Manifest_Loader {
 			return array( 'ok' => false, 'decoded' => null, 'errors' => array( "{$filename} geçerli JSON değil." ) );
 		}
 
-		return array( 'ok' => true, 'decoded' => $decoded, 'errors' => array() );
+		return array( 'ok' => true, 'decoded' => $decoded, 'digest' => hash( 'sha256', str_replace( chr( 13 ) . chr( 10 ), chr( 10 ), $raw ) ), 'errors' => array() );
 	}
 
 	private static function validate_envelope( $type, $filename, array $decoded ) {
@@ -394,8 +412,10 @@ class MaviBelge_Core_Import_Manifest_Loader {
 			return array( 'ok' => false, 'errors' => array( "{$filename}: {$extraKey} eksik (bu dosya türünde zorunlu)." ) );
 		}
 
-		if ( ! is_string( $decoded['schema_version'] ) || '2.0.0' !== $decoded['schema_version'] ) {
-			return array( 'ok' => false, 'errors' => array( "{$filename}: schema_version \"2.0.0\" olmalı." ) );
+		// 2026-12-09: yeterlilik manifesti 3.0.0 (sector_slugs listesi); diğer bütün dosyalar 2.0.0. Dosya başına TEK sürüm kabul edilir.
+		$expectedSchema = 'qualification' === $type ? MaviBelge_Core_Import_Record_Validator::QUALIFICATION_SCHEMA_VERSION : '2.0.0';
+		if ( ! is_string( $decoded['schema_version'] ) || $expectedSchema !== $decoded['schema_version'] ) {
+			return array( 'ok' => false, 'errors' => array( "{$filename}: schema_version \"{$expectedSchema}\" olmalı." ) );
 		}
 		if ( ! is_string( $decoded['record_type'] ) || $type !== $decoded['record_type'] ) {
 			return array( 'ok' => false, 'errors' => array( "{$filename}: record_type beklenenle (\"{$type}\") uyuşmuyor." ) );

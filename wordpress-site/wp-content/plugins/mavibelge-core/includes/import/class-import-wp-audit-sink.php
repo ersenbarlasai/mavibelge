@@ -27,6 +27,8 @@ class MaviBelge_Core_Import_WP_Audit_Sink implements MaviBelge_Core_Import_Audit
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_PAGES_PUBLISHED,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_FEES_ACTIVATED,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_FEES_DEACTIVATED,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_APPLIED,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_ROLLED_BACK,
 	);
 
 	/** Faz 12: yayın olayı bir import run'ına bağlı değildir. */
@@ -35,11 +37,16 @@ class MaviBelge_Core_Import_WP_Audit_Sink implements MaviBelge_Core_Import_Audit
 	/** Faz 15: ücret yayını olayları da run'a bağlı değildir. */
 	const FEE_PUBLISH_OBJECT_TYPE = 'mb_import_fees';
 
+	/** 2026-12-09: meslek grubu düzeltmesi olayları da run'a bağlı değildir. */
+	const GROUP_CORRECTION_OBJECT_TYPE = 'mb_import_groups';
+
 	/** Run'a bağlı OLMAYAN (runId = 0) olay => nesne türü. */
 	const RUNLESS_EVENTS = array(
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_PAGES_PUBLISHED  => self::PUBLISH_OBJECT_TYPE,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_FEES_ACTIVATED   => self::FEE_PUBLISH_OBJECT_TYPE,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_FEES_DEACTIVATED => self::FEE_PUBLISH_OBJECT_TYPE,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_APPLIED     => self::GROUP_CORRECTION_OBJECT_TYPE,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_ROLLED_BACK => self::GROUP_CORRECTION_OBJECT_TYPE,
 	);
 
 	public function ready() {
