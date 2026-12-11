@@ -4,6 +4,7 @@
 > Kurtarma, eşleme ve test kanıtı: [`raporlar/meslek-pdf-kurtarma-ve-aktarim-20261210.md`](../../raporlar/meslek-pdf-kurtarma-ve-aktarim-20261210.md);
 > eşleme tablosu [`raporlar/meslek-pdf-kurtarma/eslestirme-tablosu.md`](../../raporlar/meslek-pdf-kurtarma/eslestirme-tablosu.md).
 > Kim uygular: site sahibi / sistem yöneticisi. Claude canlıya veya staging'e bağlanmaz.
+> **11 Aralık:** tema **0.6.15** (`dist-packages/yeterlilik-temizlik-20261211/`, SHA-256 `e44a92dc…`) 0.6.14'ün yerine geçer; meslek belgeleri bölümü aynıdır, ek olarak yeterlilik detayındaki yer tutucular kaldırıldı. Yeni kurulumda 0.6.15 kullanılır.
 
 ## 1. Ne var
 
