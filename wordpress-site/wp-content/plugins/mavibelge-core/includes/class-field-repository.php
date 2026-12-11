@@ -109,7 +109,25 @@ class MaviBelge_Core_Field_Repository {
 					return array( null, 'liste biçimi geçersiz.' );
 				}
 				$items = is_array( $raw ) ? $raw : array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) $raw ) );
-				return array( MaviBelge_Core_Validator::normalize_id_list_of_type( $items, $config['ref_post_type'] ), null );
+				if ( self::contains_non_scalar_item( $items ) ) {
+					return array( null, 'listede beklenmeyen (iç içe dizi/nesne) bir öğe var.' );
+				}
+				$ids = MaviBelge_Core_Validator::normalize_id_list_of_type( $items, $config['ref_post_type'] );
+				// 2026-12-10: 'strict' alanlarda geçersiz/var olmayan kimlik SESSİZCE düşürülmez — tüm alan reddedilir
+				// (çağıran önceki değeri korur). Boş öğeler (boş seçim için gönderilen gizli alan) sayılmaz.
+				if ( ! empty( $config['strict'] ) ) {
+					$given = array();
+					foreach ( $items as $item ) {
+						$item = trim( (string) $item );
+						if ( '' !== $item ) {
+							$given[ $item ] = true;
+						}
+					}
+					if ( count( $given ) !== count( $ids ) ) {
+						return array( null, 'listede geçersiz veya bulunamayan bir kayıt var; hiçbir ilişki değiştirilmedi.' );
+					}
+				}
+				return array( $ids, null );
 
 			case 'url':
 				if ( is_array( $raw ) || is_object( $raw ) ) {

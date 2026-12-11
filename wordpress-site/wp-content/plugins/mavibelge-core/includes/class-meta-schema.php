@@ -35,6 +35,20 @@ class MaviBelge_Core_Meta_Schema {
 	const REFERENCE_STATUS             = array( 'real', 'representative' );
 
 	/**
+	 * 2026-12-10 — doküman türleri. `genel` mevcut Doküman Merkezi kayıtlarının (alan hiç kaydedilmemiş) okuma değeridir.
+	 * Diğer üçü meslek belgeleridir: dosyası YALNIZ PDF olabilir ve yeterlilik detayında gösterilir.
+	 */
+	const DOCUMENT_TYPES = array(
+		'genel'                  => 'Genel Doküman',
+		'inceleme_talimati'      => 'Belgelendirme Programı İnceleme Talimatı',
+		'inceleme_formu'         => 'Belgelendirme Programı İnceleme Formu',
+		'belgelendirme_programi' => 'Belgelendirme Programı',
+	);
+
+	/** Meslek belgesi türleri (PDF zorunlu). */
+	const OCCUPATION_DOCUMENT_TYPES = array( 'inceleme_talimati', 'inceleme_formu', 'belgelendirme_programi' );
+
+	/**
 	 * Faz 15 — yeni ücret kaydı varsayılanları (kurum kararı 2026-10-19: fiyatlar %20 KDV dahil, 1.500 TL MYK belge basım ücreti
 	 * fiyata dahil değil). Ziyaretçi açıklaması bu sabitlerden DEĞİL, kaydın kendi değerlerinden üretilir; sabitler yalnız yeni
 	 * kaydın formunu doldurur ve `_mb_vat_rate_percent` hiç kaydedilmemiş eski kayıtların okuma varsayılanıdır.
@@ -418,10 +432,32 @@ class MaviBelge_Core_Meta_Schema {
 				'type'          => 'id',
 				'ref_post_type' => 'attachment',
 				'default'       => 0,
+				// 2026-12-10: medya kitaplığından seç/yükle düğmesi (JS); JS yoksa sayı alanı çalışır. Meslek belgesi türlerinde
+				// yalnız PDF kabul edilir (MaviBelge_Core_Meta_Boxes::guard_document_attachment()).
+				'admin_widget'  => 'document_media',
+				'description'   => 'Medya kitaplığından seçin veya yükleyin. Dosyayı değiştirmek için YENİ dosyayı seçin: eski dosya silinmez, medya kitaplığında kalır.',
+			),
+			// 2026-12-10 — meslek PDF belgeleri: tür, doküman numarası, kapsam notu (yalnız gerçek belge bilgisi; uydurulmaz).
+			'_mb_document_type'             => array(
+				'label'   => 'Belge Türü',
+				'type'    => 'select',
+				'options' => self::DOCUMENT_TYPES,
+				'default' => 'genel',
+			),
+			'_mb_document_number'           => array(
+				'label'       => 'Doküman Numarası',
+				'type'        => 'text',
+				'description' => 'Belgenin üzerindeki numara (örn. T50, F76). Bilinmiyorsa boş bırakın.',
 			),
 			'_mb_document_version'          => array(
-				'label' => 'Sürüm',
-				'type'  => 'text',
+				'label'       => 'Sürüm',
+				'type'        => 'text',
+				'description' => 'Belgenin üzerindeki revizyon/tarih (örn. Rev.00 / 20.05.2019). Bilinmiyorsa boş bırakın.',
+			),
+			'_mb_scope_note'                => array(
+				'label'       => 'Kapsam Notu',
+				'type'        => 'text',
+				'description' => 'Belge yeterliliğin yalnız bir kapsamı için geçerliyse (örn. MHC, Sahil ve Gemi Vinci). Ziyaretçiye gösterilir.',
 			),
 			'_mb_publish_date'              => array(
 				'label' => 'Yayın Tarihi',
@@ -441,9 +477,21 @@ class MaviBelge_Core_Meta_Schema {
 				'default' => 'active',
 			),
 			'_mb_related_qualification_ids' => array(
-				'label'         => 'İlgili Yeterlilikler (ID listesi)',
+				'label'         => 'İlgili Yeterlilikler',
 				'type'          => 'id_list',
 				'ref_post_type' => 'mb_yeterlilik',
+				// 2026-12-10: geçersiz/var olmayan bir kimlik SESSİZCE düşürülmez; tüm alan reddedilir ve önceki değer korunur.
+				'strict'        => true,
+				'admin_widget'  => 'qualification_multi_select',
+				'description'   => 'Meslek adı, MYK kodu veya seviye yazarak arayın; birden çok yeterlilik seçilebilir (Ctrl/Cmd ile). Belge, seçilen yeterliliklerin detay sayfasında "Meslek Talimatları ve Belgeler" bölümünde görünür.',
+			),
+			'_mb_related_fee_ids'           => array(
+				'label'         => 'Geçerli Olduğu Tarifeler (isteğe bağlı)',
+				'type'          => 'id_list',
+				'ref_post_type' => 'mb_ucret',
+				'strict'        => true,
+				'admin_widget'  => 'fee_multi_select',
+				'description'   => 'Yalnız belge, yeterliliğin TÜM tarifeleri için geçerli değilse seçin (örn. Mobil Vinç: yalnız MHC, Sahil ve Gemi Vinci tarifesi). Seçilen tarife, seçili yeterliliklerden birine bağlı olmalıdır.',
 			),
 		);
 	}
@@ -578,9 +626,21 @@ class MaviBelge_Core_Meta_Schema {
 				'ref_post_type' => 'page',
 			),
 			'_mb_related_qualification_ids' => array(
-				'label'         => 'İlgili Yeterlilikler (ID listesi)',
+				'label'         => 'İlgili Yeterlilikler',
 				'type'          => 'id_list',
 				'ref_post_type' => 'mb_yeterlilik',
+				// 2026-12-10: geçersiz/var olmayan bir kimlik SESSİZCE düşürülmez; tüm alan reddedilir ve önceki değer korunur.
+				'strict'        => true,
+				'admin_widget'  => 'qualification_multi_select',
+				'description'   => 'Meslek adı, MYK kodu veya seviye yazarak arayın; birden çok yeterlilik seçilebilir (Ctrl/Cmd ile). Belge, seçilen yeterliliklerin detay sayfasında "Meslek Talimatları ve Belgeler" bölümünde görünür.',
+			),
+			'_mb_related_fee_ids'           => array(
+				'label'         => 'Geçerli Olduğu Tarifeler (isteğe bağlı)',
+				'type'          => 'id_list',
+				'ref_post_type' => 'mb_ucret',
+				'strict'        => true,
+				'admin_widget'  => 'fee_multi_select',
+				'description'   => 'Yalnız belge, yeterliliğin TÜM tarifeleri için geçerli değilse seçin (örn. Mobil Vinç: yalnız MHC, Sahil ve Gemi Vinci tarifesi). Seçilen tarife, seçili yeterliliklerden birine bağlı olmalıdır.',
 			),
 		);
 	}

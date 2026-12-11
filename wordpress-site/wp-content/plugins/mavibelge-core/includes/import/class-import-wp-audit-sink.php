@@ -29,6 +29,8 @@ class MaviBelge_Core_Import_WP_Audit_Sink implements MaviBelge_Core_Import_Audit
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_FEES_DEACTIVATED,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_APPLIED,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_ROLLED_BACK,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_DOCUMENTS_APPLIED,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_DOCUMENTS_ROLLED_BACK,
 	);
 
 	/** Faz 12: yayın olayı bir import run'ına bağlı değildir. */
@@ -40,6 +42,9 @@ class MaviBelge_Core_Import_WP_Audit_Sink implements MaviBelge_Core_Import_Audit
 	/** 2026-12-09: meslek grubu düzeltmesi olayları da run'a bağlı değildir. */
 	const GROUP_CORRECTION_OBJECT_TYPE = 'mb_import_groups';
 
+	/** 2026-12-10: meslek PDF belgeleri aktarımı olayları da run'a bağlı değildir (bağlam: kendi kapalı sözlüğü). */
+	const DOCUMENT_IMPORT_OBJECT_TYPE = 'mb_import_documents';
+
 	/** Run'a bağlı OLMAYAN (runId = 0) olay => nesne türü. */
 	const RUNLESS_EVENTS = array(
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_PAGES_PUBLISHED  => self::PUBLISH_OBJECT_TYPE,
@@ -47,6 +52,8 @@ class MaviBelge_Core_Import_WP_Audit_Sink implements MaviBelge_Core_Import_Audit
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_FEES_DEACTIVATED => self::FEE_PUBLISH_OBJECT_TYPE,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_APPLIED     => self::GROUP_CORRECTION_OBJECT_TYPE,
 		MaviBelge_Core_Audit_Log::EVENT_IMPORT_GROUP_CORRECTION_ROLLED_BACK => self::GROUP_CORRECTION_OBJECT_TYPE,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_DOCUMENTS_APPLIED            => self::DOCUMENT_IMPORT_OBJECT_TYPE,
+		MaviBelge_Core_Audit_Log::EVENT_IMPORT_DOCUMENTS_ROLLED_BACK        => self::DOCUMENT_IMPORT_OBJECT_TYPE,
 	);
 
 	public function ready() {
@@ -58,7 +65,8 @@ class MaviBelge_Core_Import_WP_Audit_Sink implements MaviBelge_Core_Import_Audit
 		if ( ! in_array( $event, self::EVENTS, true ) || ! is_int( $runId ) || ( $isRunless ? 0 !== $runId : $runId <= 0 ) ) {
 			return false;
 		}
-		$safe = MaviBelge_Core_Import_Audit_Context::build( $context );
+		$isDocument = in_array( $event, array( MaviBelge_Core_Audit_Log::EVENT_IMPORT_DOCUMENTS_APPLIED, MaviBelge_Core_Audit_Log::EVENT_IMPORT_DOCUMENTS_ROLLED_BACK ), true );
+		$safe       = $isDocument ? MaviBelge_Core_Import_Document_Import::audit_context( $context ) : MaviBelge_Core_Import_Audit_Context::build( $context );
 		if ( null === $safe ) {
 			return false;
 		}

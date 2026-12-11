@@ -113,8 +113,8 @@ const expectedOldIn = (slug) => FEES.filter((f) => (oldSlugOf[f.source_key] || f
 	check('kurulum: eski durum 0.5.6 eklentisiyle kuruldu (HEAD kodu + HEAD verisi); 103 ücret yayına hazırdı', old.ok === true && old.version === '0.5.6' && old.fee_publish_ready === 103, JSON.stringify(old));
 	const s0 = snap();
 	const fees0 = Object.values(s0.fees);
-	check('eski durum: çalışan eklenti artık 0.5.7; 14 grup (Elektrik YOK); 83 yeterlilik; 103 ücret yayında + aktif + yayıncı işaretli',
-		s0.version === '0.5.7' && Object.keys(s0.terms).length === 14 && !s0.terms.elektrik && Object.keys(s0.quals).length === 83 && fees0.length === 103
+	check('eski durum: çalışan eklenti artık 0.5.7 veya sonrası (0.5.8: meslek belgeleri); 14 grup (Elektrik YOK); 83 yeterlilik; 103 ücret yayında + aktif + yayıncı işaretli',
+		['0.5.7', '0.5.8'].includes(s0.version) && Object.keys(s0.terms).length === 14 && !s0.terms.elektrik && Object.keys(s0.quals).length === 83 && fees0.length === 103
 		&& fees0.every((f) => f.status === 'publish' && f.record_status === 'active' && f.marker !== ''), JSON.stringify([s0.version, Object.keys(s0.terms)]));
 	check('eski durum (müşteri şikâyeti): liman meslekleri İş Makineleri\'nde, elektrik meslekleri Enerji\'de', CORR.fee_group_changes.every((c) => s0.fees[c.source_key].sector === c.from));
 	const oldIsMak = await feeRows(s0.fee_list, 'is-makineleri');
@@ -125,8 +125,8 @@ const expectedOldIn = (slug) => FEES.filter((f) => (oldSlugOf[f.source_key] || f
 	const page = await req('GET', PAGE, { user: 'mbadmin' });
 	const m = page.body.match(/var mbImportApply = (\{[\s\S]*?\});/);
 	const cfg = m ? JSON.parse(m[1]) : null;
-	check('yönetici sayfası 200; "7) Meslek grubu düzeltmesi" bölümü + önizleme düğmesi; on beş action + action-özel nonce',
-		page.status === 200 && /7\) Meslek grubu/.test(page.body) && /id="mb-preview-group-correction"/.test(page.body) && !!cfg && Object.keys(cfg.actions).length === 15 && !!cfg.nonces.preview_group_correction && !!cfg.nonces.apply_group_correction && !!cfg.nonces.rollback_group_correction,
+	check('yönetici sayfası 200; "7) Meslek grubu düzeltmesi" bölümü + önizleme düğmesi; on sekiz action (0.5.8: +belge aktarımı) + action-özel nonce',
+		page.status === 200 && /7\) Meslek grubu/.test(page.body) && /id="mb-preview-group-correction"/.test(page.body) && !!cfg && Object.keys(cfg.actions).length === 18 && !!cfg.nonces.preview_group_correction && !!cfg.nonces.apply_group_correction && !!cfg.nonces.rollback_group_correction,
 		page.status);
 	if (!cfg) {
 		console.log('\n' + pass + '/' + (pass + fail) + ' grup düzeltme runtime testi geçti (yapılandırma yok).');

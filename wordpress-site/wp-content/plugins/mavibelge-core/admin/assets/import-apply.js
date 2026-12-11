@@ -32,6 +32,14 @@
 		invalid_confirmation: 'Geçersiz onay.',
 		prerequisite_not_met: 'Önceki aşama tamamlanmadan bu aşama açılamaz.',
 		confirmation_phrase_mismatch: 'Onay ifadesi birebir eşleşmiyor.',
+		blocked_rows: 'Engelli kayıt var; hiçbir şey yazılmadı.',
+		file_changed: 'Paket dosyası önizlemeden sonra değişti; hiçbir şey yazılmadı.',
+		changed_since_apply: 'Aktarılan belge sonradan düzenlenmiş; geri alma yapılmadı.',
+		nothing_to_rollback: 'Geri alınacak aktarım yok.',
+		manifest_unavailable: 'Belge manifesti okunamadı.',
+		manifest_invalid: 'Belge manifesti doğrulanamadı.',
+		state_unreadable: 'Önceki aktarım durumu okunamadı; hiçbir şey yazılmadı.',
+		delete_failed: 'Silme doğrulanamadı; geri alma işlemi geri çevrildi.',
 		confirmation_mismatch: 'Plan onaydan sonra değişti; önizlemeyi yenileyin.',
 		plan_not_applicable: 'Plan uygulanabilir değil (conflict/blocked/invalid).',
 		payload_invalid: 'Yazma yükü doğrulanamadı.',
@@ -695,6 +703,110 @@
 			lock( true );
 			finish( post( 'rollback_group_correction', { rollback_digest: lastGroupPreview.rollback.rollback_digest, confirm_phrase: el( 'mb-group-rollback-phrase' ).value } ).then( function ( data ) {
 				return groupFinish( data, 'Grup düzeltmesi geri alındı.' );
+			} ) );
+		} );
+	}
+
+	/* ---------------- meslek belgeleri (PDF) aktarımı (2026-12-10) ---------------- */
+	var lastDocumentPreview = null;
+	var DOC_TYPE_LABELS = { inceleme_talimati: 'İnceleme Talimatı', inceleme_formu: 'İnceleme Formu', belgelendirme_programi: 'Belgelendirme Programı' };
+
+	function kib( bytes ) {
+		return ( Math.round( ( bytes / 1024 ) * 10 ) / 10 ) + ' KB';
+	}
+
+	var previewDocumentBtn = el( 'mb-preview-document-import' );
+	if ( previewDocumentBtn ) {
+		previewDocumentBtn.addEventListener( 'click', function () {
+			if ( busy ) {
+				return;
+			}
+			lock( true );
+			post( 'preview_document_import', {} ).then( function ( data ) {
+				lock( false );
+				var box = el( 'mb-document-import-result' );
+				clear( box );
+				box.style.display = 'block';
+				el( 'mb-document-import-confirm' ).style.display = 'none';
+				el( 'mb-document-rollback-confirm' ).style.display = 'none';
+				lastDocumentPreview = null;
+				if ( ! data || data.ok !== true ) {
+					show( message( data && data.error_code ), 'error' );
+					( ( data && data.load_errors ) || [] ).forEach( function ( e ) {
+						line( box, '• ' + e, 'div' );
+					} );
+					return;
+				}
+				var s = data.summary;
+				line( box, 'Aktarım ' + data.version + ': ' + s.total + ' belge — taslak oluşturulacak ' + s.ready + ' (medya yeniden kullanımı ' + s.reuse_attachments + '), zaten aktarılmış ' + s.applied + ', atlanan ' + s.skipped + ', engelli ' + s.blocked + '.' );
+				var table = document.createElement( 'table' );
+				table.className = 'widefat striped';
+				var head = document.createElement( 'tr' );
+				[ 'Belge', 'Tür / No / Sürüm', 'PDF (ad, boyut, içerik özeti)', 'İlgili yeterlilik', 'Kapsam', 'Medya', 'Durum' ].forEach( function ( h ) {
+					line( head, h, 'th' );
+				} );
+				var thead = document.createElement( 'thead' );
+				thead.appendChild( head );
+				table.appendChild( thead );
+				var tbody = document.createElement( 'tbody' );
+				data.rows.forEach( function ( r ) {
+					var tr = document.createElement( 'tr' );
+					line( tr, r.title + ( r.target_id ? ' (#' + r.target_id + ')' : '' ), 'td' );
+					line( tr, ( DOC_TYPE_LABELS[ r.document_type ] || r.document_type ) + ( r.document_number ? ' · ' + r.document_number : '' ) + ( r.version ? ' · ' + r.version : '' ), 'td' );
+					line( tr, r.file_name + ' · ' + kib( r.file_size ) + ' · ' + r.file_hash + '…', 'td' );
+					line( tr, r.qualifications.length ? r.qualifications.map( function ( q ) {
+						return '#' + q.id + ' ' + q.title + ' (' + q.status + ')';
+					} ).join( '; ' ) : '—', 'td' );
+					line( tr, r.scope_note ? r.scope_note + ( r.fee_ids.length ? ' — tarife #' + r.fee_ids.join( ', #' ) : '' ) : 'Tüm tarifeler', 'td' );
+					line( tr, r.attachment_action === 'reuse' ? 'mevcut #' + r.attachment_id + ' yeniden kullanılır' : ( r.attachment_action === 'create' ? 'yeni ek' : '—' ), 'td' );
+					line( tr, r.status_label + ( r.blocker ? ' (engel)' : '' ), 'td' );
+					tbody.appendChild( tr );
+				} );
+				table.appendChild( tbody );
+				box.appendChild( table );
+				if ( data.apply_phrase ) {
+					lastDocumentPreview = data;
+					el( 'mb-document-apply-phrase-hint' ).textContent = data.apply_phrase;
+					el( 'mb-document-apply-phrase' ).value = '';
+					el( 'mb-document-import-confirm' ).style.display = 'block';
+				} else if ( s.blocked > 0 ) {
+					show( 'Engelli belge var; aktarım uygulanmaz. Engeli giderip yeniden önizleyin.', 'warning' );
+				}
+				if ( data.rollback && data.rollback.available ) {
+					line( box, 'Geri alınabilir son aktarım: ' + data.rollback.rows.length + ' belge, o zamandan beri değişmiş ' + data.rollback.blocked + '.' );
+					if ( data.rollback_phrase ) {
+						lastDocumentPreview = lastDocumentPreview || data;
+						el( 'mb-document-rollback-phrase-hint' ).textContent = data.rollback_phrase;
+						el( 'mb-document-rollback-phrase' ).value = '';
+						el( 'mb-document-rollback-confirm' ).style.display = 'block';
+					}
+				}
+			} );
+		} );
+	}
+
+	var startDocumentApply = el( 'mb-start-document-apply' );
+	if ( startDocumentApply ) {
+		startDocumentApply.addEventListener( 'click', function () {
+			if ( busy || ! lastDocumentPreview || ! lastDocumentPreview.apply_phrase ) {
+				return;
+			}
+			lock( true );
+			finish( post( 'apply_document_import', { plan_digest: lastDocumentPreview.plan_digest, confirm_phrase: el( 'mb-document-apply-phrase' ).value } ).then( function ( data ) {
+				return groupFinish( data, 'Belgeler taslak olarak aktarıldı.' );
+			} ) );
+		} );
+	}
+
+	var startDocumentRollback = el( 'mb-start-document-rollback' );
+	if ( startDocumentRollback ) {
+		startDocumentRollback.addEventListener( 'click', function () {
+			if ( busy || ! lastDocumentPreview || ! lastDocumentPreview.rollback_phrase ) {
+				return;
+			}
+			lock( true );
+			finish( post( 'rollback_document_import', { rollback_digest: lastDocumentPreview.rollback.rollback_digest, confirm_phrase: el( 'mb-document-rollback-phrase' ).value } ).then( function ( data ) {
+				return groupFinish( data, 'Son belge aktarımı geri alındı.' );
 			} ) );
 		} );
 	}

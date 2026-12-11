@@ -227,6 +227,25 @@ class MaviBelge_Core_Import_Runtime_Factory {
 		);
 	}
 
+	/**
+	 * @return MaviBelge_Core_Import_Document_Import 2026-12-10: meslek PDF belgelerini TASLAK `mb_dokuman` olarak aktaran dar araç
+	 *   (önizleme / uygula / geri al). Kapılar apply ile aynıdır.
+	 */
+	public function document_import() {
+		return $this->memoize(
+			'document_import',
+			function () {
+				$dir    = $this->manifest_dir();
+				$store  = isset( $this->overrides['document_store'] ) ? $this->overrides['document_store'] : new MaviBelge_Core_Import_WP_Document_Store();
+				$bump   = array_key_exists( 'cache_bump', $this->overrides ) ? $this->overrides['cache_bump'] : ( class_exists( 'MaviBelge_Core_Cache' ) ? array( 'MaviBelge_Core_Cache', 'bump' ) : null );
+				$loader = isset( $this->overrides['documents_loader'] ) ? $this->overrides['documents_loader'] : function () use ( $dir ) {
+					return MaviBelge_Core_Import_Manifest_Loader::load_occupation_documents( $dir );
+				};
+				return new MaviBelge_Core_Import_Document_Import( $store, $this->transaction(), $this->run_store(), $this->audit_sink(), $loader, $bump );
+			}
+		);
+	}
+
 	private function memoize( $key, callable $build ) {
 		if ( ! array_key_exists( $key, $this->memo ) ) {
 			$this->memo[ $key ] = call_user_func( $build );

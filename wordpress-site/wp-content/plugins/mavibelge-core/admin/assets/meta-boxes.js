@@ -221,12 +221,27 @@
 		}
 	}
 
+	/* 2026-12-10: çoklu seçimde seçili öğelerin özeti (filtre seçili öğeleri gizlemez). */
+	function updateSelectedSummary( select ) {
+		var out = select.parentNode.querySelector( '.mavibelge-core-selected-summary' );
+		if ( ! out ) {
+			return;
+		}
+		var names = Array.prototype.filter.call( select.options, function ( o ) {
+			return o.selected;
+		} ).map( function ( o ) {
+			return o.textContent;
+		} );
+		out.textContent = names.length ? 'Seçili (' + names.length + '): ' + names.join( '; ' ) : 'Seçili kayıt yok.';
+	}
+
 	function initQualificationSelect( filter ) {
 		var select = document.getElementById( filter.getAttribute( 'data-filter-target' ) );
 		if ( ! select ) {
 			return;
 		}
 		var all = Array.prototype.slice.call( select.options );
+		var multiple = select.multiple;
 		filter.style.display = '';
 		filter.addEventListener( 'input', function () {
 			var needle = fold( filter.value ).trim();
@@ -235,12 +250,22 @@
 				select.removeChild( select.firstChild );
 			}
 			all.forEach( function ( option ) {
-				if ( needle === '' || option.value === '0' || option.value === selected || fold( option.textContent ).indexOf( needle ) !== -1 ) {
+				var keep = multiple ? option.selected : ( option.value === '0' || option.value === selected );
+				if ( needle === '' || keep || fold( option.textContent ).indexOf( needle ) !== -1 ) {
 					select.appendChild( option );
 				}
 			} );
-			select.value = selected;
+			if ( ! multiple ) {
+				select.value = selected;
+			}
 		} );
+		if ( multiple ) {
+			select.addEventListener( 'change', function () {
+				updateSelectedSummary( select );
+			} );
+			updateSelectedSummary( select );
+			return;
+		}
 		select.addEventListener( 'change', function () {
 			updateMykHint( select );
 		} );
@@ -253,7 +278,43 @@
 		updateMykHint( select );
 	}
 
+	/* ---------------- 2026-12-10: doküman dosyası medya seçicisi ---------------- */
+
+	function initMediaPicker( button ) {
+		var input = document.getElementById( button.getAttribute( 'data-target' ) );
+		if ( ! input || ! window.wp || ! window.wp.media ) {
+			return; // JS medya çerçevesi yok: sayı alanı tek başına çalışır.
+		}
+		var summary = button.parentNode.querySelector( '.mavibelge-core-media-summary' );
+		var frame = null;
+		button.style.display = '';
+		button.addEventListener( 'click', function () {
+			if ( ! frame ) {
+				frame = window.wp.media( {
+					title: 'Doküman dosyası seçin (meslek belgelerinde yalnız PDF)',
+					button: { text: 'Bu dosyayı kullan' },
+					library: { type: 'application/pdf' },
+					multiple: false
+				} );
+				frame.on( 'select', function () {
+					var att = frame.state().get( 'selection' ).first();
+					if ( ! att ) {
+						return;
+					}
+					var data = att.toJSON();
+					input.value = String( data.id );
+					if ( summary ) {
+						summary.textContent = 'Seçilen dosya (kaydedince geçerli olur): ' + ( data.filename || data.title || data.id ) + ' — ' + ( data.mime || '' ) + ( data.filesizeHumanReadable ? ' — ' + data.filesizeHumanReadable : '' ) + '. Önceki dosya silinmez.';
+					}
+					input.focus();
+				} );
+			}
+			frame.open();
+		} );
+	}
+
 	onReady( function () {
+		Array.prototype.forEach.call( document.querySelectorAll( '.mavibelge-core-media-pick' ), initMediaPicker );
 		Array.prototype.forEach.call( document.querySelectorAll( '.mavibelge-core-price-options' ), initPriceOptions );
 		Array.prototype.forEach.call( document.querySelectorAll( '.mavibelge-core-select-filter' ), initQualificationSelect );
 	} );

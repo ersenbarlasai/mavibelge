@@ -119,6 +119,18 @@ class MaviBelge_Core_Import_Apply_Page {
 		self::dispatch( 'rollback_group_correction' );
 	}
 
+	public static function handle_preview_document_import() {
+		self::dispatch( 'preview_document_import' );
+	}
+
+	public static function handle_apply_document_import() {
+		self::dispatch( 'apply_document_import' );
+	}
+
+	public static function handle_rollback_document_import() {
+		self::dispatch( 'rollback_document_import' );
+	}
+
 	/**
 	 * Tek dağıtıcı. Sıra: kapı seviyesi -> kapalı request şekli -> action'a özel nonce -> servis.
 	 * Kapılar başarısızsa servis HİÇ oluşturulmaz.
@@ -199,6 +211,15 @@ class MaviBelge_Core_Import_Apply_Page {
 			case 'rollback_group_correction':
 				$result = $service->rollback_group_correction( $data['rollback_digest'], $data['confirm_phrase'] );
 				break;
+			case 'preview_document_import':
+				$result = $service->preview_document_import();
+				break;
+			case 'apply_document_import':
+				$result = $service->apply_document_import( $data['plan_digest'], $data['confirm_phrase'] );
+				break;
+			case 'rollback_document_import':
+				$result = $service->rollback_document_import( $data['rollback_digest'], $data['confirm_phrase'] );
+				break;
 			default: // advance_rollback
 				$result = $service->advance_rollback( $data['run_uid'], $data['expected_checkpoint'] );
 				break;
@@ -254,6 +275,7 @@ class MaviBelge_Core_Import_Apply_Page {
 		self::render_publish();
 		self::render_fee_publish();
 		self::render_group_correction();
+		self::render_document_import();
 		echo '<div id="mb-import-status" class="notice inline" role="status" aria-live="polite" style="display:none"><p></p></div>';
 	}
 
@@ -363,6 +385,24 @@ class MaviBelge_Core_Import_Apply_Page {
 		echo '<p><label for="mb-group-rollback-phrase"><strong>Geri alma onay ifadesi</strong> — aynen yazın: <code id="mb-group-rollback-phrase-hint"></code></label><br />';
 		echo '<input type="text" id="mb-group-rollback-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
 		echo '<button type="button" class="button" id="mb-start-group-rollback">Grup düzeltmesini geri al</button></p>';
+		echo '</div>';
+	}
+
+	/** 2026-12-10 — eski siteden kurtarılan, doğrulanmış meslek PDF belgelerini TASLAK doküman olarak aktarır. */
+	private static function render_document_import() {
+		echo '<h3>8) Meslek belgeleri (PDF) aktarımı (' . esc_html( MaviBelge_Core_Import_Document_Import::IMPORT_VERSION ) . ')</h3>';
+		echo '<p>Eski sitenin yedeğinden kurtarılan ve eski meslek sayfası bağlantısı + PDF içindeki MYK kodu/seviyesiyle <strong>doğrulanan</strong> belgeler, Dokümanlar bölümüne <strong>taslak</strong> olarak eklenir ve ilgili yeterliliğe bağlanır. Hiçbir belge yayınlanmaz: güncellik onayından sonra yönetici her belgeyi Dokümanlar ekranından yayınlar. Aynı PDF medya kitaplığında varsa yeniden kullanılır (SHA-256); ikinci çalıştırma kopya oluşturmaz; var olan doküman ve yönetici düzenlemeleri ezilmez; farklı sürümlü aynı belge atlanır. Geri alma yalnız son aktarımın oluşturduğu ve o zamandan beri değişmemiş taslakları siler; önceden var olan veya başka dokümanın kullandığı medya silinmez.</p>';
+		echo '<p><button type="button" class="button" id="mb-preview-document-import">Belge aktarım önizlemesi (salt okunur)</button></p>';
+		echo '<div id="mb-document-import-result" style="display:none;max-width:1200px"></div>';
+		echo '<div id="mb-document-import-confirm" style="display:none;max-width:820px">';
+		echo '<p><label for="mb-document-apply-phrase"><strong>Aktarım onay ifadesi</strong> — aynen yazın: <code id="mb-document-apply-phrase-hint"></code></label><br />';
+		echo '<input type="text" id="mb-document-apply-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
+		echo '<button type="button" class="button button-primary" id="mb-start-document-apply">Belgeleri taslak olarak aktar</button></p>';
+		echo '</div>';
+		echo '<div id="mb-document-rollback-confirm" style="display:none;max-width:820px">';
+		echo '<p><label for="mb-document-rollback-phrase"><strong>Geri alma onay ifadesi</strong> — aynen yazın: <code id="mb-document-rollback-phrase-hint"></code></label><br />';
+		echo '<input type="text" id="mb-document-rollback-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
+		echo '<button type="button" class="button" id="mb-start-document-rollback">Son belge aktarımını geri al</button></p>';
 		echo '</div>';
 	}
 

@@ -16,7 +16,7 @@
  *
  * Faz 12e: "Yeterlilik Birimleri", "Sınav Yapısı", "Belge Geçerliliği"
  * ve "İlgili Dokümanlar" bölümlerinde kayıt bazlı doğrulanmış veri
- * YOKTUR; metin tanitim-site/yeterlilik.html'deki genel/örnek içeriktir
+ * YOKTUR (2026-12-10: gerçek, ilişkilendirilmiş PDF'ler ayrı "Meslek Talimatları ve Belgeler" bölümünde, yalnız varsa); metin tanitim-site/yeterlilik.html'deki genel/örnek içeriktir
  * ve görünür "Örnek yapı" / "Bilgi güncellenecektir" uyarısıyla sunulur.
  */
 
@@ -146,6 +146,21 @@ while ( have_posts() ) :
 					<a href="<?php echo esc_url( mavibelge_url( 'belge-yenileme' ) ); ?>"><?php esc_html_e( 'Belge Yenileme', 'mavibelge' ); ?></a>
 					<?php esc_html_e( 'sayfasını inceleyin.', 'mavibelge' ); ?>
 				</p>
+
+				<?php
+				// 2026-12-10: gerçek, ilişkilendirilmiş meslek belgeleri — yoksa bölüm HİÇ çizilmez (boş başlık yok).
+				$occupation_docs = mavibelge_get_qualification_documents( $post_id );
+				if ( ! empty( $occupation_docs ) ) :
+					?>
+					<section class="qual-docs" aria-labelledby="qual-docs-title">
+						<h2 id="qual-docs-title"><?php esc_html_e( 'Meslek Talimatları ve Belgeler', 'mavibelge' ); ?></h2>
+						<ul class="qual-doc-list">
+							<?php foreach ( $occupation_docs as $occupation_doc ) : ?>
+								<li><?php get_template_part( 'template-parts/content/occupation-document-card', null, array( 'item' => $occupation_doc ) ); ?></li>
+							<?php endforeach; ?>
+						</ul>
+					</section>
+				<?php endif; ?>
 
 				<h2><?php esc_html_e( 'İlgili Dokümanlar', 'mavibelge' ); ?></h2>
 				<div class="doc-card">
