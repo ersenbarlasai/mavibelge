@@ -141,6 +141,186 @@ class MaviBelge_Core_Content_Service {
 		return $result;
 	}
 
+	/**
+	 * 2026-12-10 — bir yeterliliğin ZİYARETÇİYE görünür meslek belgeleri ("Meslek Talimatları ve Belgeler").
+	 * Doküman Merkezi'nin görünürlük kapısının AYNISI (publish + `passive` değil) ve ek olarak: meslek belgesi türü,
+	 * süresi dolmamış, gerçek ve okunabilir PDF dosyası, ilişki gerçekten bu yeterliliğe. Önbellek tek bir harita tutar
+	 * (yeterlilik ID => doküman DTO'ları); dosyanın diskte varlığı önbellek dönüşünde YENİDEN doğrulanır (kırık bağlantı yok).
+	 *
+	 * @return array[] Tür sırası (talimat, form, program) -> başlık -> ID.
+	 */
+	public static function get_qualification_documents( $qualificationId ) {
+		$qualificationId = (int) $qualificationId;
+		if ( $qualificationId <= 0 || ! post_type_exists( 'mb_dokuman' ) ) {
+			return array();
+		}
+		$map = MaviBelge_Core_Cache::remember(
+			'qualdocs',
+			1,
+			array( 'day' => self::today() ),
+			function () {
+				return self::build_qualification_document_map();
+			}
+		);
+		$items = is_array( $map ) && isset( $map[ 'q' . $qualificationId ] ) && is_array( $map[ 'q' . $qualificationId ] ) ? $map[ 'q' . $qualificationId ] : array();
+		$out   = array();
+		foreach ( $items as $item ) {
+			$path = get_attached_file( (int) $item['file']['id'] );
+			if ( is_string( $path ) && is_readable( $path ) ) {
+				$out[] = $item;
+			}
+		}
+		return $out;
+	}
+
+	/** @return array<string, array[]> 'q<ID>' => DTO listesi (saf dizi; önbelleğe uygun). */
+	private static function build_qualification_document_map() {
+		$posts = get_posts(
+			array(
+				'post_type'        => 'mb_dokuman',
+				'post_status'      => 'publish',
+				'numberposts'      => 1000,
+				'orderby'          => 'ID',
+				'order'            => 'ASC',
+				'no_found_rows'    => true,
+				'meta_query'       => array(
+					'relation' => 'AND',
+					self::public_meta_query( 'mb_dokuman' ),
+					array( 'key' => '_mb_document_type', 'value' => MaviBelge_Core_Meta_Schema::OCCUPATION_DOCUMENT_TYPES, 'compare' => 'IN' ),
+				),
+				'suppress_filters' => true,
+			)
+		);
+		self::prime_attachments_from_meta( $posts, '_mb_attachment_id' );
+		$map   = array();
+		$today = self::today();
+		foreach ( $posts as $post ) {
+			$dto = self::build_occupation_document_dto( $post, $today );
+			if ( null === $dto ) {
+				continue;
+			}
+			$quals = get_post_meta( $post->ID, '_mb_related_qualification_ids', true );
+			foreach ( is_array( $quals ) ? array_unique( array_map( 'intval', $quals ) ) : array() as $qid ) {
+				if ( $qid > 0 && 'mb_yeterlilik' === get_post_type( $qid ) ) {
+					$map[ 'q' . $qid ][] = $dto;
+				}
+			}
+		}
+		$order = array_flip( MaviBelge_Core_Meta_Schema::OCCUPATION_DOCUMENT_TYPES );
+		foreach ( $map as $k => $list ) {
+			usort(
+				$list,
+				function ( $a, $b ) use ( $order ) {
+					$c = $order[ $a['type'] ] - $order[ $b['type'] ];
+					if ( 0 !== $c ) {
+						return $c;
+					}
+					$c = strcmp( $a['title'], $b['title'] );
+					return 0 !== $c ? $c : $a['id'] - $b['id'];
+				}
+			);
+			$map[ $k ] = $list;
+		}
+		return $map;
+	}
+
+	/**
+	 * Meslek belgesi DTO'su; ziyaretçiye gösterilemeyecekse null (tür yok, süresi dolmuş, dosya PDF değil/yok).
+	 *
+	 * @return array|null
+	 */
+	public static function build_occupation_document_dto( $post, $today ) {
+		$type = (string) get_post_meta( $post->ID, '_mb_document_type', true );
+		if ( ! in_array( $type, MaviBelge_Core_Meta_Schema::OCCUPATION_DOCUMENT_TYPES, true ) ) {
+			return null;
+		}
+		$until = (string) get_post_meta( $post->ID, '_mb_valid_until', true );
+		if ( MaviBelge_Core_Content_Query::is_document_expired( $until, $today ) ) {
+			return null;
+		}
+		$attachmentId = (int) get_post_meta( $post->ID, '_mb_attachment_id', true );
+		$file         = self::document_file( $attachmentId );
+		if ( null === $file || 'application/pdf' !== get_post_mime_type( $attachmentId ) ) {
+			return null;
+		}
+		$fees    = get_post_meta( $post->ID, '_mb_related_fee_ids', true );
+		$feeName = array();
+		foreach ( is_array( $fees ) ? $fees : array() as $feeId ) {
+			$fee = get_post( (int) $feeId );
+			if ( $fee instanceof WP_Post && 'mb_ucret' === $fee->post_type && 'publish' === $fee->post_status ) {
+				$feeName[] = (string) get_the_title( $fee );
+			}
+		}
+		return array(
+			'id'              => (int) $post->ID,
+			'title'           => (string) get_the_title( $post ),
+			'type'            => $type,
+			'type_label'      => MaviBelge_Core_Meta_Schema::DOCUMENT_TYPES[ $type ],
+			'document_number' => (string) get_post_meta( $post->ID, '_mb_document_number', true ),
+			'version'         => (string) get_post_meta( $post->ID, '_mb_document_version', true ),
+			'publish_date'    => (string) get_post_meta( $post->ID, '_mb_publish_date', true ),
+			'valid_until'     => $until,
+			'scope_note'      => (string) get_post_meta( $post->ID, '_mb_scope_note', true ),
+			'fee_names'       => $feeName,
+			'file'            => $file,
+		);
+	}
+
+	/**
+	 * 2026-12-10 — YÖNETİM: bir yeterliliğe bağlı TÜM dokümanlar (her durum) ve ziyaretçiye görünmeme nedenleri.
+	 *
+	 * @return array[] {id, title, type_label, version, visible, reasons[]}
+	 */
+	public static function documents_related_to_qualification_admin( $qualificationId ) {
+		$qualificationId = (int) $qualificationId;
+		$posts           = get_posts(
+			array(
+				'post_type'        => 'mb_dokuman',
+				'post_status'      => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'numberposts'      => 1000,
+				'orderby'          => 'title',
+				'order'            => 'ASC',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		);
+		$out   = array();
+		$today = self::today();
+		foreach ( $posts as $post ) {
+			$quals = get_post_meta( $post->ID, '_mb_related_qualification_ids', true );
+			if ( ! is_array( $quals ) || ! in_array( $qualificationId, array_map( 'intval', $quals ), true ) ) {
+				continue;
+			}
+			$type    = (string) get_post_meta( $post->ID, '_mb_document_type', true );
+			$reasons = array();
+			if ( 'publish' !== $post->post_status ) {
+				$reasons[] = 'yayında değil (' . $post->post_status . ')';
+			}
+			if ( MaviBelge_Core_Content_Query::STATUS_PASSIVE === get_post_meta( $post->ID, '_mb_record_status', true ) ) {
+				$reasons[] = 'pasif';
+			}
+			if ( ! in_array( $type, MaviBelge_Core_Meta_Schema::OCCUPATION_DOCUMENT_TYPES, true ) ) {
+				$reasons[] = 'belge türü meslek belgesi değil';
+			}
+			if ( MaviBelge_Core_Content_Query::is_document_expired( (string) get_post_meta( $post->ID, '_mb_valid_until', true ), $today ) ) {
+				$reasons[] = 'geçerlilik süresi dolmuş';
+			}
+			$att = (int) get_post_meta( $post->ID, '_mb_attachment_id', true );
+			if ( null === self::document_file( $att ) || 'application/pdf' !== get_post_mime_type( $att ) ) {
+				$reasons[] = 'geçerli PDF dosyası yok';
+			}
+			$out[] = array(
+				'id'         => (int) $post->ID,
+				'title'      => (string) get_the_title( $post ),
+				'type_label' => isset( MaviBelge_Core_Meta_Schema::DOCUMENT_TYPES[ $type ] ) ? MaviBelge_Core_Meta_Schema::DOCUMENT_TYPES[ $type ] : MaviBelge_Core_Meta_Schema::DOCUMENT_TYPES['genel'],
+				'version'    => (string) get_post_meta( $post->ID, '_mb_document_version', true ),
+				'visible'    => array() === $reasons,
+				'reasons'    => $reasons,
+			);
+		}
+		return $out;
+	}
+
 	/** @return array[] Aktif referanslar (sıra -> başlık -> ID), en çok REFERENCE_LIMIT. */
 	public static function get_references() {
 		$items = self::get_sorted_active( 'mb_referans', MaviBelge_Core_Content_Query::REFERENCE_LIMIT, array( __CLASS__, 'build_reference_dto' ), array(), array(), '_mb_logo_attachment_id' );

@@ -186,11 +186,17 @@ SEO meta alanları bu modele eklenmedi; SEO/AIO agentının tanımlayacağı ayr
 
 | Anahtar | Tür | Saklama biçimi |
 |---|---|---|
-| `_mb_attachment_id` | id (→ `attachment`) | integer, yoksa `0` |
-| `_mb_document_version` | text | string |
+| `_mb_attachment_id` | id (→ `attachment`) | integer, yoksa `0`; yönetimde medya kitaplığından seç/yükle (yalnız PDF filtresi) |
+| `_mb_document_type` | select | `genel` (varsayılan) \| `inceleme_talimati` \| `inceleme_formu` \| `belgelendirme_programi` |
+| `_mb_document_number` | text | string (ör. `F76`, `T50`); boşsa yazılmaz |
+| `_mb_document_version` | text | string (ör. `Rev.00 / 20.05.2019`) |
+| `_mb_scope_note` | text | string; belge yalnız bir tarife kapsamı içinse (ör. `MHC, Sahil ve Gemi Vinci`) |
 | `_mb_publish_date`, `_mb_valid_until` | date | `Y-m-d` veya boş |
 | `_mb_record_status` | select | `active` \| `passive` |
-| `_mb_related_qualification_ids` | id_list (→ `mb_yeterlilik`) | integer dizisi, yalnız gerçek `mb_yeterlilik` ID'leri |
+| `_mb_related_qualification_ids` | id_list (→ `mb_yeterlilik`, katı) | integer dizisi, yalnız gerçek `mb_yeterlilik` ID'leri; listede tek geçersiz öğe varsa hiçbir ilişki değişmez |
+| `_mb_related_fee_ids` | id_list (→ `mb_ucret`, katı) | integer dizisi; her tarife seçili bir yeterliliğe bağlı olmalı (değilse ilişki kaydedilmez, uyarı) |
+
+**Meslek belgeleri (2026-12-10, eklenti 0.5.8 / tema 0.6.13).** Türü `inceleme_talimati`, `inceleme_formu` veya `belgelendirme_programi` olan doküman, ilgili yeterlilik detay sayfasında "Meslek Talimatları ve Belgeler" bölümünde gösterilir; yalnız yayında + aktif + süresi dolmamış + okunabilir gerçek PDF eki olanlar (Doküman Merkezi ile aynı kurallar). Kartta tür, başlık, numara, revizyon, boyut, kapsam notu (varsa), "PDF Görüntüle" (yeni sekme) ve "İndir" bulunur; PDF HTML'e çevrilmez. Meslek belgesi türünde PDF olmayan ek kaydedilmez (önceki ek ve tür geri yüklenir, uyarı). PDF değiştirmek yeni ek seçmektir; önceki ek silinmez. Yeterlilik düzenleme ekranında "Bağlı Meslek Belgeleri (PDF)" kutusu bağlı belgeleri ve ziyaretçiye görünmeme nedenini listeler. İlişki yeterlilik veya tarife düzeyindedir; kodsuz/yalnız ücret düzeyi ilişki desteklenmez. Yönetim yolu ve toplu aktarım: `docs/meslek-belgeleri-yonetim-ve-aktarim.md`.
 
 Hassas/özel aday belgesi yükleme sistemi bu modelde **yoktur**; `mb_dokuman` yalnız kamuya açık kurumsal dokümanlar içindir.
 

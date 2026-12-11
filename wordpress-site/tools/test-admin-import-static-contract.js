@@ -64,11 +64,11 @@ function test(name, ok) {
 	}
 }
 
-const ACTIONS = ['save_sector_image_map', 'preview_stage', 'start_apply', 'advance_apply', 'preview_rollback', 'start_rollback', 'advance_rollback', 'preview_publish', 'publish_pages', 'preview_fee_publish', 'activate_fees', 'deactivate_fees', 'preview_group_correction', 'apply_group_correction', 'rollback_group_correction'];
+const ACTIONS = ['save_sector_image_map', 'preview_stage', 'start_apply', 'advance_apply', 'preview_rollback', 'start_rollback', 'advance_rollback', 'preview_publish', 'publish_pages', 'preview_fee_publish', 'activate_fees', 'deactivate_fees', 'preview_group_correction', 'apply_group_correction', 'rollback_group_correction', 'preview_document_import', 'apply_document_import', 'rollback_document_import'];
 
 /* ---- HTTP yüzeyi ---- */
 test('Admin yüzeyi: yalnız wp_ajax_ ile kayıtlı (yedi action ACTIONS sabitinden döngüyle); wp_ajax_nopriv_ HİÇ YOK', /add_action\(\s*'wp_ajax_'\s*\.\s*MaviBelge_Core_Import_Admin_Gates::ACTION_PREFIX\s*\.\s*\$action/.test(SRC.page) && !/nopriv/i.test(SRC.page));
-test('Admin yüzeyi: ACTIONS sabiti tam olarak on beş action tanımlar (Faz 15: +ücret yayını önizleme/etkinleştir/geri al; 2026-12-09: +grup düzeltme önizleme/uygula/geri al)', ACTIONS.every((a) => new RegExp("'" + a + "'\\s*=>\\s*array\\(\\s*'level'").test(SRC.gates)) && (SRC.gates.match(/'level'\s*=>/g) || []).length === 15);
+test('Admin yüzeyi: ACTIONS sabiti tam olarak on sekiz action tanımlar (Faz 15: +ücret yayını önizleme/etkinleştir/geri al; 2026-12-09: +grup düzeltme önizleme/uygula/geri al; 2026-12-10: +meslek belgesi önizleme/aktar/geri al)', ACTIONS.every((a) => new RegExp("'" + a + "'\\s*=>\\s*array\\(\\s*'level'").test(SRC.gates)) && (SRC.gates.match(/'level'\s*=>/g) || []).length === 18);
 test('Faz 15: ücret etkinleştirme/geri alma apply ile AYNI kapı seviyesinde (run); önizleme salt okunur (read)', /'preview_fee_publish'\s*=>\s*array\(\s*'level'\s*=>\s*'read'/.test(SRC.gates) && /'activate_fees'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates) && /'deactivate_fees'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates));
 test('Admin yüzeyi: her action için controller giriş noktası (handle_<action>) var', ACTIONS.every((a) => new RegExp('public static function handle_' + a + '\\(').test(SRC.page)));
 test('Admin yüzeyi: REST route, admin-post.php action\'ı, doğrudan erişilebilir runner, cron veya shutdown yazımı YOK',
@@ -110,6 +110,33 @@ test('Grup düzeltme: tek transaction + import kilidi + audit (runless olaylar) 
 	/->begin\(\)/.test(gcSvc) && /->commit\(\)/.test(gcSvc) && /->rollback\(\)/.test(gcSvc) && /acquire_lock\(\)/.test(gcSvc) && /release_lock\(\)/.test(gcSvc)
 	&& /EVENT_IMPORT_GROUP_CORRECTION_APPLIED/.test(gcSvc) && /EVENT_IMPORT_GROUP_CORRECTION_ROLLED_BACK/.test(gcSvc) && /cacheBump/.test(gcSvc));
 test('Grup düzeltme: durum option\'ı autoload=no ve uninstall kapsamında', /'mavibelge_core_group_correction_state'/.test(gcStore) && /'no'|false\s*\)/.test(gcStore) && /'mavibelge_core_group_correction_state'/.test(SRC.uninstall));
+
+/* ---- 2026-12-10: meslek PDF belgeleri aktarımı ---- */
+const diSvc = stripPhpComments(read(PLUGIN, 'includes', 'import', 'class-import-document-import.php'));
+const diStore = stripPhpComments(read(PLUGIN, 'includes', 'import', 'class-import-wp-document-store.php'));
+const diNode = fs.readFileSync(path.join(__dirname, 'documents', 'lib', 'occupation-documents-manifest.js'), 'utf8');
+test('Belge aktarımı: önizleme read, uygula/geri al run kapısında; onay ifadeleri BELGE AKTAR / BELGE AKTARIM GERI AL',
+	/'preview_document_import'\s*=>\s*array\(\s*'level'\s*=>\s*'read'/.test(SRC.gates) && /'apply_document_import'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates) && /'rollback_document_import'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates)
+	&& /'BELGE AKTAR '/.test(diSvc) && /'BELGE AKTARIM GERI AL '/.test(diSvc));
+test('Belge aktarımı: admin servisi yalnız document_import()->preview/apply_import/rollback_import çağırır',
+	/document_import\(\)->preview\(\)/.test(SRC.adminSvc) && /document_import\(\)->apply_import\(/.test(SRC.adminSvc) && /document_import\(\)->rollback_import\(/.test(SRC.adminSvc));
+test('Belge aktarımı deposu: yalnız TASLAK doküman oluşturur; var olan yazı/ek GÜNCELLENMEZ; yayınlama YOK',
+	/'post_status'\s*=>\s*'draft'/.test(diStore) && !/'post_status'\s*=>\s*'publish'|wp_update_post|wp_publish_post|wp_trash_post/.test(diStore)
+	&& (diStore.match(/wp_insert_post\(/g) || []).length === 1 && (diStore.match(/wp_delete_post\(/g) || []).length === 1 && (diStore.match(/wp_delete_attachment\(/g) || []).length === 1);
+test('Belge aktarımı: ek silme yalnız SHA işareti eşit + hiçbir doküman bağlı değilse; dosya telafisi uploads kökü içinde ve referanssız',
+	/function delete_created_attachment[\s\S]*ATTACHMENT_SHA_META[\s\S]*attachment_reference_count/.test(diStore) && /function compensate_entry[\s\S]*basedir[\s\S]*_wp_attached_file/.test(diStore) && /true !== \$dbRolledBack/.test(diStore));
+test('Belge aktarımı: tek transaction + import kilidi + çözülmemiş run engeli + audit (runless) + önbellek geçersizleştirme',
+	/->begin\(\)/.test(diSvc) && /->commit\(\)/.test(diSvc) && /->rollback\(\)/.test(diSvc) && /acquire_lock\(\)/.test(diSvc) && /release_lock\(\)/.test(diSvc) && /BLOCKS_NEW_APPLY/.test(diSvc)
+	&& /EVENT_IMPORT_DOCUMENTS_APPLIED/.test(diSvc) && /EVENT_IMPORT_DOCUMENTS_ROLLED_BACK/.test(diSvc) && /cacheBump/.test(diSvc) && /compensate_side_effect_scope/.test(diSvc));
+test('Belge aktarımı: durum option\'ı autoload=no ve uninstall kapsamında', /'mavibelge_core_document_import_state'/.test(diStore) && /update_option\([^)]*false\s*\)/.test(diStore) && /'mavibelge_core_document_import_state'/.test(SRC.uninstall));
+test('Belge aktarımı: PHP ve Node manifest sözlüğü BİREBİR (kayıt/dosya/kanıt anahtarları, source_key ve dosya adı kalıbı, 20 MiB)', (() => {
+	const keysOf = (src, re) => { const m = src.match(re); return m ? (m[1].match(/'([a-z_]+)'/g) || []).map((x) => x.slice(1, -1)).sort().join(',') : null; };
+	const nodeKeys = (name) => { const m = diNode.match(new RegExp('const ' + name + ' = \\[([^\\]]+)\\]')); return m ? (m[1].match(/'([a-z_]+)'/g) || []).map((x) => x.slice(1, -1)).sort().join(',') : null; };
+	const pairs = [['RECORD_KEYS', /const RECORD_KEYS\s*=\s*array\(([^)]+)\)/], ['FILE_KEYS', /const FILE_KEYS\s*=\s*array\(([^)]+)\)/], ['EVIDENCE_KEYS', /const EVIDENCE_KEYS\s*=\s*array\(([^)]+)\)/], ['TOP_KEYS', /const TOP_KEYS\s*=\s*array\(([^)]+)\)/], ['SOURCE_KEYS', /const SOURCE_KEYS\s*=\s*array\(([^)]+)\)/]];
+	return pairs.every(([n, re]) => { const a = keysOf(diSvc, re); const b = nodeKeys(n); return a && b && a === b; })
+		&& /MAX_FILE_SIZE\s*=\s*20971520/.test(diSvc) && /20 \* 1024 \* 1024/.test(diNode);
+})());
+test('Belge aktarımı: JS yalnız textContent ile çizer; üç action çağrılır', /'preview_document_import'/.test(js) && /'apply_document_import'/.test(js) && /'rollback_document_import'/.test(js) && !/innerHTML/.test(js));
 
 /* ---- kapılar ---- */
 test('Kapılar: sabitler yalnız gerçek true (=== true) ile kabul edilir; bool olmayan değer açmaz', (SRC.gates.match(/true\s*!==\s*\$constants\[/g) || []).length >= 3);
@@ -166,7 +193,7 @@ test('Rollback servisi: eski toplu rollback() korunur; resumable start/advance a
 test('Bootstrap: yeni sınıflar mavibelge-core.php\'de yüklenir; admin controller yalnız admin bağlamında (class-plugin.php)',
 	['class-import-plan-snapshot.php', 'class-import-sector-image-map.php', 'class-import-runtime-factory.php', 'class-import-admin-gates.php', 'class-import-admin-run-service.php'].every((f) => SRC.bootstrap.includes("'includes/import/" + f + "'"))
 	&& /require_once \$path \. 'admin\/class-import-apply-page\.php';/.test(read(PLUGIN, 'includes', 'class-plugin.php')) && /MaviBelge_Core_Import_Apply_Page::init\(\);/.test(SRC.plugin));
-test('Bootstrap: eklenti sürümü başlıkta ve sabitte 0.5.7', /\*\s+Version:\s+0\.5\.7/.test(SRC.bootstrap) && /define\(\s*'MAVIBELGE_CORE_VERSION',\s*'0\.5\.7'\s*\)/.test(SRC.bootstrap));
+test('Bootstrap: eklenti sürümü başlıkta ve sabitte 0.5.8', /\*\s+Version:\s+0\.5\.8/.test(SRC.bootstrap) && /define\(\s*'MAVIBELGE_CORE_VERSION',\s*'0\.5\.8'\s*\)/.test(SRC.bootstrap));
 
 /* ---- JavaScript: yalnız orkestrasyon ---- */
 test('JS: innerHTML/outerHTML/insertAdjacentHTML/document.write/eval/Function( YOK — sunucu yanıtı yalnız textContent ile gösterilir', !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|setTimeout\(\s*['"]/.test(js));

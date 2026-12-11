@@ -87,8 +87,11 @@ class MaviBelge_Core_Plugin {
 
 	public function enqueue_admin_assets( $hook ) {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || 'mb_ucret' !== $screen->post_type ) {
+		if ( ! $screen || ! in_array( $screen->post_type, array( 'mb_ucret', 'mb_dokuman' ), true ) ) {
 			return;
+		}
+		if ( 'mb_dokuman' === $screen->post_type && 'post' === $screen->base ) {
+			wp_enqueue_media(); // 2026-12-10: doküman dosyası için medya kitaplığı seçicisi.
 		}
 		wp_enqueue_script(
 			'mavibelge-core-meta-boxes',

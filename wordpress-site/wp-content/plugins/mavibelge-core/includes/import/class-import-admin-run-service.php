@@ -295,6 +295,75 @@ class MaviBelge_Core_Import_Admin_Run_Service {
 		return self::fee_publish_result( $this->factory->group_correction()->rollback_correction( $rollbackDigest ) );
 	}
 
+	/**
+	 * 2026-12-10 — SALT OKUNUR meslek belgesi aktarım önizlemesi: her PDF (ad, boyut, SHA kısa), ilişkili yeterlilik(ler),
+	 * kapsam tarifesi, ek kararı (yeniden kullan / oluştur) ve durum. Hiçbir şey yazmaz.
+	 */
+	public function preview_document_import() {
+		$pv   = $this->factory->document_import()->preview();
+		$rows = array();
+		foreach ( $pv['rows'] as $row ) {
+			$quals = array();
+			foreach ( $row['qualifications'] as $q ) {
+				$quals[] = array( 'id' => $q['id'], 'title' => $q['title'], 'source_key' => $q['source_key'], 'status' => $q['status'] );
+			}
+			$rows[] = array(
+				'source_key'        => $row['source_key'],
+				'title'             => $row['title'],
+				'document_type'     => $row['document_type'],
+				'document_number'   => $row['document_number'],
+				'version'           => $row['version'],
+				'scope_note'        => $row['scope_note'],
+				'file_name'         => $row['file_name'],
+				'file_size'         => $row['file_size'],
+				'file_hash'         => substr( $row['sha256'], 0, 12 ),
+				'qualifications'    => $quals,
+				'fee_ids'           => $row['fee_ids'],
+				'target_id'         => $row['target_id'],
+				'attachment_action' => $row['attachment']['action'],
+				'attachment_id'     => $row['attachment']['id'],
+				'status'            => $row['status'],
+				'status_label'      => isset( MaviBelge_Core_Import_Document_Import::STATUS_LABELS[ $row['status'] ] ) ? MaviBelge_Core_Import_Document_Import::STATUS_LABELS[ $row['status'] ] : $row['status'],
+				'blocker'           => in_array( $row['status'], MaviBelge_Core_Import_Document_Import::BLOCKER_STATUSES, true ) ? $row['status'] : null,
+			);
+		}
+		$rb = $pv['rollback'];
+		return array(
+			'ok'              => $pv['ok'],
+			'error_code'      => $pv['error_code'],
+			'load_errors'     => $pv['load_errors'],
+			'version'         => $pv['version'],
+			'plan_digest'     => $pv['plan_digest'],
+			'summary'         => $pv['summary'],
+			'rows'            => $rows,
+			'apply_phrase'    => null === $pv['plan_digest'] || 0 === $pv['summary']['ready'] || $pv['summary']['blocked'] > 0 ? null : MaviBelge_Core_Import_Admin_Gates::document_import_phrase( 'apply', $pv['plan_digest'] ),
+			'rollback'        => array( 'available' => $rb['available'], 'blocked' => $rb['blocked'], 'rows' => $rb['rows'], 'rollback_digest' => $rb['rollback_digest'] ),
+			'rollback_phrase' => $rb['available'] && 0 === $rb['blocked'] ? MaviBelge_Core_Import_Admin_Gates::document_import_phrase( 'rollback', $rb['rollback_digest'] ) : null,
+		);
+	}
+
+	/** 2026-12-10 — onaylı belge aktarımı (yalnız TASLAK). İfade: `BELGE AKTAR <özet ilk 12>`. */
+	public function apply_document_import( $planDigest, $confirmPhrase ) {
+		if ( ! MaviBelge_Core_Import_Apply_Plan::is_digest( $planDigest ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'invalid_confirmation' ) );
+		}
+		if ( ! MaviBelge_Core_Import_Admin_Gates::phrase_matches( $confirmPhrase, MaviBelge_Core_Import_Admin_Gates::document_import_phrase( 'apply', $planDigest ) ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'confirmation_phrase_mismatch' ) );
+		}
+		return self::fee_publish_result( $this->factory->document_import()->apply_import( $planDigest ) );
+	}
+
+	/** 2026-12-10 — son belge aktarımının geri alınması. İfade: `BELGE AKTARIM GERI AL <özet ilk 12>`. */
+	public function rollback_document_import( $rollbackDigest, $confirmPhrase ) {
+		if ( ! MaviBelge_Core_Import_Apply_Plan::is_digest( $rollbackDigest ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'invalid_confirmation' ) );
+		}
+		if ( ! MaviBelge_Core_Import_Admin_Gates::phrase_matches( $confirmPhrase, MaviBelge_Core_Import_Admin_Gates::document_import_phrase( 'rollback', $rollbackDigest ) ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'confirmation_phrase_mismatch' ) );
+		}
+		return self::fee_publish_result( $this->factory->document_import()->rollback_import( $rollbackDigest ) );
+	}
+
 	/** Ücret yayın sonucunu KAPALI, güvenli şekle indirger. */
 	private static function fee_publish_result( array $r ) {
 		return array(

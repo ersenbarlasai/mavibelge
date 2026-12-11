@@ -418,8 +418,17 @@ async function publishMode() {
 				v.over <= 0 && v.overflowing === 0 && (mobile ? v.cards !== 'none' && v.table === 'none' && v.visibleCards === 12 : v.table !== 'none' && v.cards === 'none'), JSON.stringify(v));
 			await b.screenshot(path.join(shots, 'sinav-ucretleri-' + w + '.png'), true);
 		}
+		// 2026-12-11: yeterlilik detayı Ücret kutusu — çok seçenekli tarifede tutar daralıp kutudan taşmamalı (genel `* { min-width: 0 }` + nowrap).
+		for (const w of [375, 1280]) {
+			await b.viewport(w, 900);
+			await b.goto(dupQual.url);
+			const fb = await b.eval("(() => { const card = document.querySelector('.qual-cta-card'); if (!card) return null; const cr = card.getBoundingClientRect(); const d = document.documentElement; const rows = Array.from(card.querySelectorAll('.fee-options-list li')).map((li) => { const l = li.getBoundingClientRect(); const a = li.querySelector('.fee-option-amount'); const ar = a.getBoundingClientRect(); return { text: a.textContent.trim(), clipped: a.scrollWidth > a.clientWidth + 1, inLi: ar.right <= l.right + 0.5 && ar.left >= l.left - 0.5, liInCard: l.right <= cr.right + 0.5, w: Math.round(ar.width) }; }); return { over: d.scrollWidth - d.clientWidth, rows: rows }; })()");
+			check('ziyaretçi ' + w + 'px: yeterlilik Ücret kutusu (Mobil Vinç MHC, çok seçenekli) — her tutar tam görünür (kesilmez), satır ve kart içinde; yatay taşma yok',
+				!!fb && fb.over <= 0 && fb.rows.length >= 4 && fb.rows.every((r) => !r.clipped && r.inLi && r.liInCard && /TL$/.test(r.text)), JSON.stringify(fb));
+			await b.screenshot(path.join(shots, 'yeterlilik-ucret-kutusu-' + w + '.png'), true);
+		}
 		const realErrors = b.consoleErrors.filter((e) => e.indexOf('/favicon.ico') === -1 && !(e.indexOf('status of 403') !== -1 && (e.indexOf('/wp-admin/post.php') !== -1 || e.indexOf('/wp-admin/edit.php') !== -1)));
-		check('tarayıcı konsolu (ziyaretçi, 375/768/1280): hata yok', realErrors.length === 0, realErrors.join(' | '));
+		check('tarayıcı konsolu (ziyaretçi, 375/768/1280 + yeterlilik Ücret kutusu): hata yok', realErrors.length === 0, realErrors.join(' | '));
 		fs.writeFileSync(path.join(shots, 'edited.json'), JSON.stringify({ edited: ['fee:guzellik-sac-bakim:4:guzellik-uzmani', multiKey] }));
 	} finally {
 		await b.close();

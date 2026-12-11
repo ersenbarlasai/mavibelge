@@ -30,6 +30,7 @@ gate "Ücret onay matrisi testleri (103 kayıt, 84/19, 96/7, fail-closed)" node 
 gate "Ücret onay matrisi çıktıları == üretici (byte-eşit)" node tools/fees/build-approval-matrix.js --check
 gate "Tarife grubu düzeltme katmanı (2026-12-09: 103 ücret PDF grubu, Elektrik, liman->Lojistik, onay sürekliliği)" node tools/fees/test-tariff-groups.js
 gate "Tarife fiyat düzeltme katmanı (2026-12-10: yeni PDF, PVC Doğrama Montajcısı 14.500 -> 14.000, fail-closed)" node tools/import/test-tariff-price-corrections.js
+gate "Meslek PDF belgeleri araçları (2026-12-10: .wpress okuyucu fail-closed, SQL satırları, eşleme kuralları, Mobil Vinç kapsamı, GERÇEK manifest 68 kayıt)" node tools/documents/test-occupation-documents.js
 gate "Ücret PDF metin katmanı tutar çapraz kontrolü (Yeni Meslekler 4 sayfa; pdftotext ZORUNLU, yoksa FAIL)" node tools/fees/verify-pdf-text-layer.js
 gate "pdftotext bağımlılık davranışı (eksikse çıkış 3 + kapı FAIL)" node tools/fees/test-verify-pdf-text-layer.js
 gate "Faz 6B2/6B3/7/8 statik sözleşme" node tools/test-faz6b2-static-contract.js
@@ -56,6 +57,7 @@ gate "korunan kullanıcı dosyaları değişmedi (git)" bash -c "cd '$REPO' && t
 gate "git diff --check (takip edilen dosyalar)" bash -c "cd '$REPO' && git diff --check"
 gate "paketler: üretim + testler" bash -c "node tools/package/build-packages.js --write >/dev/null && node tools/package/test-package.js"
 gate "ücret veri dağıtım paketi (çalışma anı 4 JSON; içerik adlı, ezmez): üretim + testler" bash -c "node tools/package/build-fee-data-package.js --write >/dev/null && node tools/package/test-fee-data-package.js"
+gate "meslek belgeleri veri paketi (2026-12-10: manifest + 68 doğrulanmış PDF, kurtarma klasöründen byte-eşit, kapalı liste, fail-closed, depo içine yazmaz, ezmez)" node tools/package/test-occupation-documents-package.js
 if [ "$RUNTIME" = "1" ]; then
 	echo "== PHP 7.3 / WordPress 6.9.9 runtime kapıları (Docker)"
 	gate "PHP lint (tüm eklenti+tema dosyaları)" docker exec "$WP" sh -c "cd /var/www/html/wp-content && n=0; for f in \$(find plugins/mavibelge-core themes/mavibelge -name '*.php'); do n=\$((n+1)); php -l \$f | grep -v 'No syntax errors'; done; echo \"lint tamam: \$n dosya\"; test -z \"\$(for f in \$(find plugins/mavibelge-core themes/mavibelge -name '*.php'); do php -l \$f | grep -v 'No syntax errors'; done)\""
@@ -70,6 +72,7 @@ if [ "$RUNTIME" = "1" ]; then
 	gate "Faz 15 ücret kataloğu: 2 QA başlangıç -> toplu yayın 103 satır/145 seçenek birebir, admin/yetki/mobil, conflict, geri alma, eski hash, eksik dosya yazmasız ret, veri paketi, envanter" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/fee-catalog.sh" "$OUT/fee-catalog"
 	gate "Faz 16 başvuru meslekleri ücret kayıtlarından: 103 seçenek, ön seçim, dışlama/önbellek/gün sınırı, 503 kayıt, POST yeniden doğrulama, e-posta, Chrome" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/application-fees.sh" "$OUT/application-fees"
 	gate "2026-12-09 meslek grubu bakım aracı: ESKİ 0.5.6 verisi -> HTTP önizleme (yazmaz) / uygula / no-op / geri alma reddi + geri alma / yeniden uygulama, ziyaretçi + Faz 16 + Chrome" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/group-correction.sh" "$OUT/group-correction"
+	gate "2026-12-10 meslek PDF belgeleri: GERÇEK katalog + kurtarılmış 68 PDF -> HTTP önizleme (yazmaz) / engelli paket reddi / hata enjeksiyonu + dosya telafisi / uygula / no-op / yönetici düzenlemesi korunur / yeni sürüm atlanır / geri alma (önceki medya korunur) / ziyaretçi görünürlük + önbellek + Chrome 375 px + klavye" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/occupation-documents.sh" "$OUT/occupation-documents"
 	gate "Faz 11 render QA (41 sayfa + boş durum + eklenti pasif)" bash "$WS/tools/runtime-test/with-lock.sh" bash "$WS/tools/runtime-test/qa-render.sh" "$OUT/qa-render"
 fi
 echo

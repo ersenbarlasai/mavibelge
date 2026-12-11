@@ -74,4 +74,15 @@ if ( is_readable( '/tmp/mbfx-http-on' ) ) {
 			define( $constant, trim( (string) file_get_contents( $marker ) ) );
 		}
 	}
+	// 2026-12-10 (meslek belgeleri testi): `/tmp/mbfx-docs-uploads` -> bu istekte YENİ yüklemeler uploads/mbfx-catalog/docs
+	// altına yazılır (test sonunda tamamen silinen fixture dizini; ana uploads farkı 0). basedir/baseurl DEĞİŞMEZ (var olan ekler etkilenmez).
+	if ( is_readable( '/tmp/mbfx-docs-uploads' ) ) {
+		add_filter(
+			'upload_dir',
+			function ( $d ) {
+				$sub = '/mbfx-catalog/docs';
+				return array_merge( $d, array( 'path' => $d['basedir'] . $sub, 'url' => $d['baseurl'] . $sub, 'subdir' => $sub ) );
+			}
+		);
+	}
 }

@@ -34,6 +34,15 @@ class MaviBelge_Core_Meta_Boxes {
 	}
 
 	public static function register() {
+		// 2026-12-10 — yeterlilik düzenleme ekranında bu yeterliliğe bağlı dokümanlar (salt okunur; ilişki dokümandan yönetilir).
+		add_meta_box(
+			'mavibelge_core_related_documents',
+			'Bağlı Meslek Belgeleri (PDF)',
+			array( __CLASS__, 'render_related_documents' ),
+			'mb_yeterlilik',
+			'normal',
+			'default'
+		);
 		foreach ( MaviBelge_Core_Meta_Schema::get_schema() as $post_type => $fields ) {
 			if ( ! MaviBelge_Core_Meta_Schema::has_editable_fields( $post_type ) ) {
 				continue;
@@ -133,6 +142,15 @@ class MaviBelge_Core_Meta_Boxes {
 			$type = '__rendered__';
 		} elseif ( 'sector_select' === $widget ) {
 			self::render_sector_select( $id, (string) $value );
+			$type = '__rendered__';
+		} elseif ( 'qualification_multi_select' === $widget ) {
+			self::render_multi_select( $id, is_array( $value ) ? $value : array(), self::qualification_choices(), 'Yeterlilik ara: meslek adı, MYK kodu veya seviye' );
+			$type = '__rendered__';
+		} elseif ( 'fee_multi_select' === $widget ) {
+			self::render_multi_select( $id, is_array( $value ) ? $value : array(), self::fee_choices(), 'Tarife ara: meslek adı veya seviye' );
+			$type = '__rendered__';
+		} elseif ( 'document_media' === $widget ) {
+			self::render_document_media( $id, (int) $value );
 			$type = '__rendered__';
 		}
 
@@ -377,6 +395,133 @@ class MaviBelge_Core_Meta_Boxes {
 	}
 
 	/**
+	 * 2026-12-10 — yeterlilik seçenekleri: ID => "Meslek adı — MYK kodu — Seviye N" (yayında olmayanlar işaretli).
+	 *
+	 * @return array<int, array{label: string, code: string}>
+	 */
+	private static function qualification_choices() {
+		$out   = array();
+		$posts = get_posts(
+			array(
+				'post_type'        => 'mb_yeterlilik',
+				'post_status'      => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'numberposts'      => 500,
+				'orderby'          => 'title',
+				'order'            => 'ASC',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		);
+		foreach ( $posts as $q ) {
+			$code   = (string) get_post_meta( $q->ID, '_mb_myk_code', true );
+			$level  = (string) get_post_meta( $q->ID, '_mb_level', true );
+			$public = 'publish' === $q->post_status && 'active' === get_post_meta( $q->ID, '_mb_record_status', true );
+			$out[ (int) $q->ID ] = array(
+				'label' => get_the_title( $q ) . ' — ' . ( '' !== $code ? $code : 'MYK kodu yok' ) . ' — Seviye ' . ( '' !== $level ? $level : '?' ) . ( $public ? '' : ' (yayında değil)' ),
+				'code'  => $code,
+			);
+		}
+		return $out;
+	}
+
+	/** @return array<int, array{label: string, code: string}> Ücret (tarife) seçenekleri: "Başlık — bağlı yeterlilik kodu". */
+	private static function fee_choices() {
+		$out   = array();
+		$posts = get_posts(
+			array(
+				'post_type'        => 'mb_ucret',
+				'post_status'      => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'numberposts'      => 500,
+				'orderby'          => 'title',
+				'order'            => 'ASC',
+				'no_found_rows'    => true,
+				'suppress_filters' => true,
+			)
+		);
+		foreach ( $posts as $f ) {
+			$qid  = (int) get_post_meta( $f->ID, '_mb_qualification_id', true );
+			$code = $qid > 0 ? (string) get_post_meta( $qid, '_mb_myk_code', true ) : '';
+			$out[ (int) $f->ID ] = array(
+				'label' => get_the_title( $f ) . ' — ' . ( '' !== $code ? $code : 'yeterlilik bağlantısı yok' ) . ( 'publish' === $f->post_status ? '' : ' (yayında değil)' ),
+				'code'  => $code,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * 2026-12-10 — çoklu seçim (JS yoksa düz <select multiple>; arama kutusu yalnız JS ile görünür). Boş gizli öğe, hiçbir şey
+	 * seçilmediğinde de alanın gönderilmesini sağlar (ilişki temizlenebilir). Kayıtta olup bulunamayan kimlik görünür ve
+	 * seçili kalır: katı doğrulama kaydı reddeder, yönetici bilinçli olarak kaldırmalıdır.
+	 */
+	private static function render_multi_select( $id, array $current, array $choices, $placeholder ) {
+		$current = array_map( 'intval', $current );
+		echo '<input type="hidden" name="' . $id . '[]" value="">';
+		echo '<input type="search" class="mavibelge-core-select-filter regular-text" data-filter-target="' . $id . '" placeholder="' . esc_attr( $placeholder ) . '" aria-label="' . esc_attr( $placeholder ) . '" style="display:none;">';
+		echo '<select id="' . $id . '" name="' . $id . '[]" multiple size="8" class="mavibelge-core-multi-select large-text">';
+		foreach ( $choices as $cid => $choice ) {
+			printf(
+				'<option value="%1$d" data-myk-code="%2$s"%3$s>%4$s</option>',
+				(int) $cid,
+				esc_attr( $choice['code'] ),
+				in_array( (int) $cid, $current, true ) ? ' selected' : '',
+				esc_html( $choice['label'] )
+			);
+		}
+		foreach ( $current as $cid ) {
+			if ( ! isset( $choices[ $cid ] ) ) {
+				printf( '<option value="%1$d" selected>(Kayıtlı ID %1$d — bulunamadı; kaydederken reddedilir, seçimi kaldırın)</option>', (int) $cid );
+			}
+		}
+		echo '</select>';
+		echo '<p class="mavibelge-core-selected-summary description" aria-live="polite"></p>';
+	}
+
+	/** 2026-12-10 — doküman dosyası: sayı alanı (JS'siz çalışır) + medya kitaplığı düğmesi + kayıtlı dosyanın özeti. */
+	private static function render_document_media( $id, $current ) {
+		printf( '<input type="number" step="1" min="0" id="%1$s" name="%1$s" value="%2$s" class="small-text mavibelge-core-media-id">', $id, esc_attr( (string) $current ) );
+		echo ' <button type="button" class="button mavibelge-core-media-pick" data-target="' . $id . '" style="display:none;">Medya kitaplığından seç / yükle</button>';
+		echo '<p class="mavibelge-core-media-summary description" aria-live="polite">';
+		if ( $current > 0 ) {
+			$file = get_attached_file( $current );
+			$mime = (string) get_post_mime_type( $current );
+			if ( 'attachment' !== get_post_type( $current ) ) {
+				echo esc_html( 'Kayıtlı medya ID ' . $current . ' bulunamadı.' );
+			} else {
+				$size = is_string( $file ) && is_readable( $file ) ? MaviBelge_Core_Content_Query::format_bytes( (int) filesize( $file ) ) : 'dosya diskte yok';
+				echo esc_html( 'Kayıtlı dosya: ' . ( is_string( $file ) ? wp_basename( $file ) : '?' ) . ' — ' . $mime . ' — ' . $size . ' ' );
+				$url = wp_get_attachment_url( $current );
+				if ( is_string( $url ) && '' !== $url ) {
+					echo '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">Dosyayı aç<span class="screen-reader-text"> (yeni sekmede açılır)</span></a>';
+				}
+			}
+		} else {
+			echo 'Henüz dosya seçilmedi.';
+		}
+		echo '</p>';
+	}
+
+	/**
+	 * 2026-12-10 — yeterlilik ekranı: bu yeterliliğe bağlı dokümanlar (tüm durumlar) ve ziyaretçiye görünürlük nedenleri.
+	 * Salt okunur; ilişki doküman kaydından yönetilir.
+	 */
+	public static function render_related_documents( $post ) {
+		$rows = class_exists( 'MaviBelge_Core_Content_Service' ) ? MaviBelge_Core_Content_Service::documents_related_to_qualification_admin( (int) $post->ID ) : array();
+		if ( empty( $rows ) ) {
+			echo '<p>Bu yeterliliğe bağlı doküman yok. Doküman eklemek için <a href="' . esc_url( admin_url( 'post-new.php?post_type=mb_dokuman' ) ) . '">yeni doküman</a> oluşturup "İlgili Yeterlilikler" alanında bu yeterliliği seçin.</p>';
+			return;
+		}
+		echo '<table class="widefat striped"><thead><tr><th scope="col">Doküman</th><th scope="col">Tür</th><th scope="col">Sürüm</th><th scope="col">Ziyaretçiye</th></tr></thead><tbody>';
+		foreach ( $rows as $row ) {
+			echo '<tr><td><a href="' . esc_url( (string) get_edit_post_link( $row['id'] ) ) . '">' . esc_html( $row['title'] ) . '</a></td>';
+			echo '<td>' . esc_html( $row['type_label'] ) . '</td>';
+			echo '<td>' . esc_html( '' !== $row['version'] ? $row['version'] : '—' ) . '</td>';
+			echo '<td>' . esc_html( $row['visible'] ? 'Görünür' : 'Görünmez: ' . implode( ', ', $row['reasons'] ) ) . '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	/**
 	 * Faz 15 — sektör seçimi (mevcut `mb_sektor` terimleri; değer = slug). Gerçek terime çözülmeyen mevcut değer görünür
 	 * kalır ama kaydedilmez (guard_ucret_sector()).
 	 */
@@ -445,6 +590,12 @@ class MaviBelge_Core_Meta_Boxes {
 		$old_status   = get_post_meta( $post_id, '_mb_record_status', true );
 		$old_approval = get_post_meta( $post_id, '_mb_approval_status', true );
 		$old_sector   = get_post_meta( $post_id, '_mb_sector_slug', true );
+		$old_document = array();
+		if ( 'mb_dokuman' === $post->post_type ) {
+			foreach ( array( '_mb_attachment_id', '_mb_document_type', '_mb_related_qualification_ids', '_mb_related_fee_ids' ) as $doc_key ) {
+				$old_document[ $doc_key ] = array( metadata_exists( 'post', $post_id, $doc_key ), get_post_meta( $post_id, $doc_key, true ) );
+			}
+		}
 
 		$critical_fields = self::critical_fields_for( $post->post_type );
 		$old_critical     = array();
@@ -502,6 +653,10 @@ class MaviBelge_Core_Meta_Boxes {
 			self::guard_haber_approval_status( $post_id, $old_approval );
 		}
 
+		if ( 'mb_dokuman' === $post->post_type ) {
+			self::guard_document_fields( $post_id, $old_document );
+		}
+
 		self::audit_status_changes( $post_id, $post->post_type, $old_status, $old_approval );
 		self::audit_critical_field_changes( $post_id, $post->post_type, $critical_fields, $old_critical );
 	}
@@ -531,7 +686,7 @@ class MaviBelge_Core_Meta_Boxes {
 			case 'mb_referans':
 				return array( '_mb_reference_status' => '' );
 			case 'mb_dokuman':
-				return array( '_mb_attachment_id' => 0 );
+				return array( '_mb_attachment_id' => 0, '_mb_document_type' => '' );
 			default:
 				return array();
 		}
@@ -619,6 +774,45 @@ class MaviBelge_Core_Meta_Boxes {
 	 * from POST (those two fields are readonly/system_managed and are
 	 * skipped entirely by the generic field loop).
 	 */
+	/**
+	 * 2026-12-10 — doküman kayıt kuralları (alan doğrulamasından SONRA, kayıtlı değerler üzerinde):
+	 *  - meslek belgesi türlerinde dosya YALNIZ PDF olabilir: değilse dosya + tür önceki değere döner;
+	 *  - seçilen tarifeler, seçili yeterliliklerden birine bağlı olmalıdır: değilse tarife ilişkisi önceki değere döner.
+	 * Her ret görünür bir yönetici uyarısı üretir; sessiz düzeltme yoktur.
+	 */
+	private static function guard_document_fields( $post_id, array $old ) {
+		$type = (string) get_post_meta( $post_id, '_mb_document_type', true );
+		$att  = (int) get_post_meta( $post_id, '_mb_attachment_id', true );
+		if ( in_array( $type, MaviBelge_Core_Meta_Schema::OCCUPATION_DOCUMENT_TYPES, true ) && $att > 0 && 'application/pdf' !== get_post_mime_type( $att ) ) {
+			self::restore_meta( $post_id, '_mb_attachment_id', $old['_mb_attachment_id'] );
+			self::restore_meta( $post_id, '_mb_document_type', $old['_mb_document_type'] );
+			MaviBelge_Core_Admin_Notices::queue( 'Doküman Dosyası: meslek belgesi türlerinde yalnız PDF dosyası kabul edilir. Dosya ve belge türü önceki değerde korundu.', 'warning' );
+		}
+		$fees  = get_post_meta( $post_id, '_mb_related_fee_ids', true );
+		$quals = get_post_meta( $post_id, '_mb_related_qualification_ids', true );
+		$quals = is_array( $quals ) ? array_map( 'intval', $quals ) : array();
+		if ( is_array( $fees ) ) {
+			foreach ( $fees as $fee_id ) {
+				if ( ! in_array( (int) get_post_meta( (int) $fee_id, '_mb_qualification_id', true ), $quals, true ) ) {
+					// İki ilişki birlikte geri alınır (yalnız tarifeyi geri almak, değişen yeterlilik listesiyle yine tutarsız kalabilir).
+					self::restore_meta( $post_id, '_mb_related_fee_ids', $old['_mb_related_fee_ids'] );
+					self::restore_meta( $post_id, '_mb_related_qualification_ids', $old['_mb_related_qualification_ids'] );
+					MaviBelge_Core_Admin_Notices::queue( 'Geçerli Olduğu Tarifeler: seçilen tarife, seçili yeterliliklerden birine bağlı değil. Yeterlilik ve tarife ilişkileri önceki değerde korundu.', 'warning' );
+					break;
+				}
+			}
+		}
+	}
+
+	/** @param array $old array( var mıydı, değer ) */
+	private static function restore_meta( $post_id, $key, array $old ) {
+		if ( $old[0] ) {
+			update_post_meta( $post_id, $key, $old[1] );
+		} else {
+			delete_post_meta( $post_id, $key );
+		}
+	}
+
 	private static function guard_haber_approval_status( $post_id, $old_approval ) {
 		if ( ! isset( $_POST['_mb_approval_status'] ) ) {
 			return;

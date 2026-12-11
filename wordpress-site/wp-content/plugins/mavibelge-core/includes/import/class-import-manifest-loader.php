@@ -304,6 +304,27 @@ class MaviBelge_Core_Import_Manifest_Loader {
 	}
 
 	/** Faz 15 — ücret yayın kararı dosyası (tools/fees/build-approval-matrix.js üretir; doğrulama Fee_Publisher'dadır). */
+	/**
+	 * 2026-12-10 — meslek PDF belgeleri: manifest dizininin KARDEŞİ `documents/` (…/data/content -> …/data/documents);
+	 * PDF'ler `documents/files/` altındadır. Yalnız sabit yol bileşenleri; dışarıdan yol yoktur. Manifest doğrulaması
+	 * MaviBelge_Core_Import_Document_Import::validate_manifest()'tedir.
+	 *
+	 * @return array{ok: bool, document: array|null, digest: string|null, errors: string[], files_dir: string|null}
+	 */
+	public static function load_occupation_documents( $baseDirOverride = null ) {
+		$baseDir  = null !== $baseDirOverride ? $baseDirOverride : self::base_dir();
+		$baseReal = realpath( $baseDir );
+		$dir      = false === $baseReal ? false : realpath( dirname( $baseReal ) . DIRECTORY_SEPARATOR . 'documents' );
+		if ( false === $dir || ! is_dir( $dir ) ) {
+			return array( 'ok' => false, 'document' => null, 'digest' => null, 'errors' => array( 'occupation-documents.manifest.json: belge veri dizini (data/documents) bulunamadı.' ), 'files_dir' => null );
+		}
+		$read = self::read_json_file( 'occupation-documents.manifest.json', $dir );
+		if ( ! $read['ok'] ) {
+			return array( 'ok' => false, 'document' => null, 'digest' => null, 'errors' => $read['errors'], 'files_dir' => null );
+		}
+		return array( 'ok' => true, 'document' => $read['decoded'], 'digest' => $read['digest'], 'errors' => array(), 'files_dir' => $dir . DIRECTORY_SEPARATOR . 'files' );
+	}
+
 	const FEE_PUBLICATION_FILE = 'fee-publication.manifest.json';
 
 	/**

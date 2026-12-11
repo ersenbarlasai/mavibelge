@@ -156,7 +156,8 @@ class MaviBelge_Core_Cache {
 
 	/** `updated_post_meta( $metaId, $postId, $metaKey )` — yalnız `_mb_` anahtarları (ve öne çıkan görsel). */
 	public static function on_meta_change( $metaId, $postId, $metaKey ) {
-		if ( is_string( $metaKey ) && ( 0 === strpos( $metaKey, '_mb_' ) || '_thumbnail_id' === $metaKey ) ) {
+		// 2026-12-10: `_wp_attached_file` — ekin dosyası değiştirildiğinde (update_attached_file) doküman bağlantıları yenilenir.
+		if ( is_string( $metaKey ) && ( 0 === strpos( $metaKey, '_mb_' ) || in_array( $metaKey, array( '_thumbnail_id', '_wp_attached_file' ), true ) ) ) {
 			self::bump();
 		}
 	}

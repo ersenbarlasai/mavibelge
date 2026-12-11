@@ -745,6 +745,15 @@ legend { font-weight: 700; padding: 0 var(--space-2); color: var(--color-navy-90
 .doc-card .doc-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--color-blue-100); color: var(--color-blue-600); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .doc-card .doc-meta { font-size: var(--fs-xs); color: var(--color-gray-500); margin-top: 4px; }
 
+/* ===== 2026-12-10: Meslek Talimatları ve Belgeler (single-mb_yeterlilik.php) ===== */
+.qual-docs { margin-bottom: var(--space-6); }
+.qual-doc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.occupation-doc-body { min-width: 0; flex: 1 1 auto; }
+.occupation-doc-title { font-size: var(--fs-base); margin: 0; overflow-wrap: anywhere; }
+.occupation-doc-scope { margin-bottom: 0; }
+.occupation-doc-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.occupation-doc-actions .btn { min-height: 44px; }
+
 /* ===== Reference logos (page-referanslar.php) ===== */
 .ref-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
 .ref-card { background: var(--color-white); border: 1px solid var(--color-gray-200); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; padding: var(--space-4) var(--space-5); height: 96px; }
@@ -859,6 +868,10 @@ legend { font-weight: 700; padding: 0 var(--space-2); color: var(--color-navy-90
 .fee-options-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .fee-options-list li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--color-gray-50); border-radius: var(--radius-sm); }
 .fee-option-units { color: var(--color-gray-500); font-size: var(--fs-xs); }
+/* 2026-12-11: base.css'teki genel `* { min-width: 0 }` nowrap tutarı flex satırında daraltıp metni kutudan taşırıyordu
+   (375 px Mobil Vinç Ücret kutusu: "14.800,00 T"). Tutar hiç daralmaz; yer açmak için etiket kayar. */
+.fee-options-list .fee-option-label { flex: 1 1 auto; overflow-wrap: anywhere; }
+.fee-options-list .fee-option-amount { flex: 0 0 auto; }
 .fee-single-label { font-size: var(--fs-sm); color: var(--color-gray-700); overflow-wrap: anywhere; }
 .fee-meta, .fee-source { font-size: var(--fs-xs); color: var(--color-gray-500); margin: 0; }
 .fee-source a { color: var(--color-blue-600); }

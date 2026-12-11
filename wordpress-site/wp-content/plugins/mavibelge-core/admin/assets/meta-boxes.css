@@ -175,3 +175,15 @@
 		margin-bottom: 2px;
 	}
 }
+
+/* 2026-12-10 — doküman ekranı: çoklu ilişki seçimi ve medya özeti. */
+.mavibelge-core-multi-select {
+	width: 100%;
+	max-width: 60em;
+	min-height: 12em;
+}
+
+.mavibelge-core-media-summary,
+.mavibelge-core-selected-summary {
+	overflow-wrap: anywhere;
+}

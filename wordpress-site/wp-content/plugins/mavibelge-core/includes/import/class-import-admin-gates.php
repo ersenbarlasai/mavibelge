@@ -56,6 +56,10 @@ class MaviBelge_Core_Import_Admin_Gates {
 		'preview_group_correction'  => array( 'level' => 'read', 'keys' => array() ),
 		'apply_group_correction'    => array( 'level' => 'run', 'keys' => array( 'plan_digest', 'confirm_phrase' ) ),
 		'rollback_group_correction' => array( 'level' => 'run', 'keys' => array( 'rollback_digest', 'confirm_phrase' ) ),
+		// 2026-12-10: meslek PDF belgeleri — TASLAK doküman + PDF eki. Önizleme salt okunur; uygula/geri al apply kapıları ('run').
+		'preview_document_import'  => array( 'level' => 'read', 'keys' => array() ),
+		'apply_document_import'    => array( 'level' => 'run', 'keys' => array( 'plan_digest', 'confirm_phrase' ) ),
+		'rollback_document_import' => array( 'level' => 'run', 'keys' => array( 'rollback_digest', 'confirm_phrase' ) ),
 	);
 
 	const MAX_PHRASE_LENGTH = 200;
@@ -141,6 +145,11 @@ class MaviBelge_Core_Import_Admin_Gates {
 	/** 2026-12-09 — "GRUP DUZELT <özet ilk 12>" / "GRUP DUZELTME GERI AL <özet ilk 12>". */
 	public static function group_correction_phrase( $mode, $digest ) {
 		return MaviBelge_Core_Import_Group_Correction::confirm_phrase( $mode, $digest );
+	}
+
+	/** 2026-12-10 — "BELGE AKTAR <özet ilk 12>" / "BELGE AKTARIM GERI AL <özet ilk 12>". */
+	public static function document_import_phrase( $mode, $digest ) {
+		return MaviBelge_Core_Import_Document_Import::confirm_phrase( $mode, $digest );
 	}
 
 	/** "GERI AL <run uid ilk 8> <rollback digest ilk 12>". */

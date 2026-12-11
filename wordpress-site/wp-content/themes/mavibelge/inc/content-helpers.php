@@ -40,6 +40,16 @@ function mavibelge_get_documents( array $raw_args ) {
 	return MaviBelge_Core_Content_Service::get_documents( $raw_args );
 }
 
+/**
+ * 2026-12-10 — yeterlilik detayındaki "Meslek Talimatları ve Belgeler" listesi (yalnız yayında, aktif, süresi dolmamış,
+ * gerçek PDF'i olan ve bu yeterliliğe bağlı dokümanlar). Eklenti pasifse boş liste (bölüm hiç çizilmez).
+ *
+ * @return array[]
+ */
+function mavibelge_get_qualification_documents( $qualification_id ) {
+	return mavibelge_content_available() && method_exists( 'MaviBelge_Core_Content_Service', 'get_qualification_documents' ) ? MaviBelge_Core_Content_Service::get_qualification_documents( (int) $qualification_id ) : array();
+}
+
 /** @return array[] */
 function mavibelge_get_references() {
 	return mavibelge_content_available() ? MaviBelge_Core_Content_Service::get_references() : array();
