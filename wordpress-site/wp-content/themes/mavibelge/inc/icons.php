@@ -28,7 +28,7 @@ function mavibelge_icon_paths() {
 			'mountain' => '<path d="M3 20l6-11 4 6 2-3 6 8H3z"/>',
 			'scissors' => '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><path d="M8 7.5L20 20M8 16.5L20 4"/>',
 		),
-		// Faz 12e: yeterlilik detayı 'İlgili Dokümanlar' kartı (tanitim-site/yeterlilik.html doc-icon ile birebir).
+		// Faz 12e: doküman kartlarının ikonu (tanitim-site/yeterlilik.html doc-icon ile birebir); 2026-12-11'den beri meslek belgesi ve Doküman Merkezi kartlarında.
 		'ui'     => array(
 			'document' => '<path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/>',
 		),

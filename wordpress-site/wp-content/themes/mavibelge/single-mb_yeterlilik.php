@@ -14,10 +14,11 @@
  * name/MYK-code similarity guess (see docs/catalog-service-contract.md).
  * The fee is rendered exactly ONCE (in the CTA card).
  *
- * Faz 12e: "Yeterlilik Birimleri", "Sınav Yapısı", "Belge Geçerliliği"
- * ve "İlgili Dokümanlar" bölümlerinde kayıt bazlı doğrulanmış veri
- * YOKTUR (2026-12-10: gerçek, ilişkilendirilmiş PDF'ler ayrı "Meslek Talimatları ve Belgeler" bölümünde, yalnız varsa); metin tanitim-site/yeterlilik.html'deki genel/örnek içeriktir
- * ve görünür "Örnek yapı" / "Bilgi güncellenecektir" uyarısıyla sunulur.
+ * 2026-12-11 (kullanıcı kararı, tema 0.6.15): tanitim-site/yeterlilik.html'den gelen yer tutucular kaldırıldı —
+ * örnek "Yeterlilik Birimleri" (A1/B1/B2), "İlgili Dokümanlar" kartı, "Bilgi güncellenecektir" satırı ve boş alan
+ * için "Kurum tarafından doğrulanacak". Bilinmeyen bilgi kartı çizilmez; editör içeriği boşsa yalnız söz vermeyen
+ * genel tek cümle. "Sınav Yapısı" (teorik + uygulama) ve "Belge Geçerliliği" genel ve doğru bilgi olarak kalır.
+ * Gerçek, ilişkilendirilmiş PDF'ler "Meslek Talimatları ve Belgeler" bölümündedir (yalnız varsa).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -39,7 +40,6 @@ while ( have_posts() ) :
 	$primary_sector = ! empty( $sectors ) ? $sectors[0] : null;
 	$hero_image     = mavibelge_term_hero_image_url( $primary_sector );
 	$has_content    = '' !== trim( wp_strip_all_tags( (string) get_the_content() ) );
-	$pending_label  = __( 'Kurum tarafından doğrulanacak', 'mavibelge' );
 	?>
 	<section class="page-hero qual-hero" style="background-image:url('<?php echo esc_url( $hero_image ); ?>')">
 		<div class="container">
@@ -110,34 +110,42 @@ while ( have_posts() ) :
 		<div class="container qual-detail-grid">
 			<div class="qual-detail-main">
 				<h2><?php esc_html_e( 'Yeterlilik Özeti', 'mavibelge' ); ?></h2>
-				<ul class="qual-facts">
-					<li><strong><?php esc_html_e( 'MYK Kodu', 'mavibelge' ); ?></strong><span><?php echo esc_html( '' !== $myk_code ? $myk_code : $pending_label ); ?></span></li>
-					<li><strong><?php esc_html_e( 'Seviye', 'mavibelge' ); ?></strong><span><?php echo esc_html( '' !== $level ? $level : $pending_label ); ?></span></li>
-					<li><strong><?php esc_html_e( 'Revizyon', 'mavibelge' ); ?></strong><span><?php echo esc_html( '' !== $revision ? $revision : $pending_label ); ?></span></li>
-					<li><strong><?php esc_html_e( 'Sektör', 'mavibelge' ); ?></strong><span><?php echo esc_html( ! empty( $sectors ) ? implode( ', ', wp_list_pluck( $sectors, 'name' ) ) : $pending_label ); ?></span></li>
-				</ul>
+				<?php
+				// 2026-12-11: boş alan için yer tutucu ("Kurum tarafından doğrulanacak") gösterilmez; bilinmeyen bilgi kartı hiç çizilmez.
+				$facts = array();
+				if ( '' !== $myk_code ) {
+					$facts[] = array( __( 'MYK Kodu', 'mavibelge' ), $myk_code );
+				}
+				if ( '' !== $level ) {
+					$facts[] = array( __( 'Seviye', 'mavibelge' ), $level );
+				}
+				if ( '' !== $revision ) {
+					$facts[] = array( __( 'Revizyon', 'mavibelge' ), $revision );
+				}
+				if ( ! empty( $sectors ) ) {
+					$facts[] = array( __( 'Sektör', 'mavibelge' ), implode( ', ', wp_list_pluck( $sectors, 'name' ) ) );
+				}
+				?>
+				<?php if ( ! empty( $facts ) ) : ?>
+					<ul class="qual-facts">
+						<?php foreach ( $facts as $fact ) : ?>
+							<li><strong><?php echo esc_html( $fact[0] ); ?></strong><span><?php echo esc_html( $fact[1] ); ?></span></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
 
 				<?php if ( $has_content ) : ?>
 					<div class="entry-content qual-summary">
 						<?php the_content(); ?>
 					</div>
 				<?php else : ?>
-					<p class="qual-summary qual-placeholder"><?php esc_html_e( 'Bu yeterlilik, adayın ilgili ulusal meslek standardında tanımlanan bilgi, beceri ve yetkinlikleri kanıtlamasını sağlar. Kısa tanım, kapsam ve ön koşul bilgileri kurum onayının ardından bu alanda yayınlanacaktır.', 'mavibelge' ); ?></p>
+					<p class="qual-summary"><?php esc_html_e( 'Bu yeterlilik, adayın ilgili ulusal meslek standardında tanımlanan bilgi, beceri ve yetkinlikleri kanıtlamasını sağlar.', 'mavibelge' ); ?></p>
 				<?php endif; ?>
-
-				<h2><?php esc_html_e( 'Yeterlilik Birimleri', 'mavibelge' ); ?></h2>
-				<p class="hint qual-sample-note"><?php esc_html_e( 'Örnek yapı — kesin birim listesi ilgili ulusal yeterlilik dokümanına göre yayın öncesi doğrulanacaktır.', 'mavibelge' ); ?></p>
-				<ul class="unit-list is-sample" aria-label="<?php esc_attr_e( 'Örnek birim yapısı (doğrulanmamış)', 'mavibelge' ); ?>">
-					<li><span class="unit-code">A1</span><span><?php esc_html_e( 'İş Sağlığı ve Güvenliği, Çevre ve Kalite Kuralları', 'mavibelge' ); ?></span></li>
-					<li><span class="unit-code">B1</span><span><?php esc_html_e( 'Mesleğe özgü temel işlemler', 'mavibelge' ); ?></span></li>
-					<li><span class="unit-code">B2</span><span><?php esc_html_e( 'Mesleğe özgü ileri düzey işlemler', 'mavibelge' ); ?></span></li>
-				</ul>
 
 				<h2><?php esc_html_e( 'Sınav Yapısı', 'mavibelge' ); ?></h2>
 				<ol class="icon-list">
 					<li><span class="bullet" aria-hidden="true">1</span><span><?php esc_html_e( 'Teorik sınav (çoktan seçmeli/yazılı)', 'mavibelge' ); ?></span></li>
 					<li><span class="bullet" aria-hidden="true">2</span><span><?php esc_html_e( 'Performansa dayalı uygulama sınavı', 'mavibelge' ); ?></span></li>
-					<li><span class="bullet" aria-hidden="true">3</span><span><?php esc_html_e( 'Geçme notu ve değerlendirme kriterleri: Bilgi güncellenecektir', 'mavibelge' ); ?></span></li>
 				</ol>
 
 				<h2><?php esc_html_e( 'Belge Geçerliliği', 'mavibelge' ); ?></h2>
@@ -161,18 +169,6 @@ while ( have_posts() ) :
 						</ul>
 					</section>
 				<?php endif; ?>
-
-				<h2><?php esc_html_e( 'İlgili Dokümanlar', 'mavibelge' ); ?></h2>
-				<div class="doc-card">
-					<div class="doc-icon" aria-hidden="true"><?php echo mavibelge_icon_svg( 'ui', 'document', 'icon-24' ); // phpcs:ignore WordPress.Security.EscapeOutput -- sabit, kayıtlı SVG ?></div>
-					<div>
-						<strong><?php esc_html_e( 'Ulusal Yeterlilik Dokümanı', 'mavibelge' ); ?></strong>
-						<div class="doc-meta">
-							<?php esc_html_e( 'Bilgi güncellenecektir', 'mavibelge' ); ?> ·
-							<a href="<?php echo esc_url( mavibelge_url( 'dokumanlar' ) ); ?>"><?php esc_html_e( 'Doküman Merkezi', 'mavibelge' ); ?></a>
-						</div>
-					</div>
-				</div>
 			</div>
 
 			<aside class="sticky-cta" aria-label="<?php esc_attr_e( 'Ücret ve başvuru', 'mavibelge' ); ?>">

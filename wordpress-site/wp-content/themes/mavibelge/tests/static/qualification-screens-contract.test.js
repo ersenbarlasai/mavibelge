@@ -64,17 +64,17 @@ check( 'detay: breadcrumb kahraman alanının İÇİNDE', /components\/breadcrum
 check( 'detay: eyebrow "MYK Kodu:" gerçek kod ile, H1 the_title, sektör gerçek term linki, seviye', /MYK Kodu: %s/.test( hero ) && /<h1>/.test( hero ) && /the_title\(\)/.test( hero ) && /get_term_link\(/.test( hero ) && /is_wp_error\(/.test( hero ) && /Seviye %s/.test( hero ) );
 check( 'detay: tek H1 (şablonda tek <h1>)', ( single.match( /<h1[ >]/g ) || [] ).length === 1 );
 check( 'detay: iki sütunlu qual-detail-grid + sağda aside.sticky-cta', /class="container qual-detail-grid"/.test( single ) && /<aside class="sticky-cta"/.test( single ) );
-[ 'Yeterlilik Özeti', 'Yeterlilik Birimleri', 'Sınav Yapısı', 'Belge Geçerliliği', 'İlgili Dokümanlar' ].forEach( function ( h, i, arr ) {
+[ 'Yeterlilik Özeti', 'Sınav Yapısı', 'Belge Geçerliliği' ].forEach( function ( h, i, arr ) {
 	check( 'detay: H2 "' + h + '"', new RegExp( "<h2[^>]*>\\s*<\\?php esc_html_e\\( '" + h + "'" ).test( single ) );
 	if ( i > 0 ) {
 		check( 'detay: "' + arr[ i - 1 ] + '" "' + h + '"\'dan önce', single.indexOf( "'" + arr[ i - 1 ] + "'" ) < single.indexOf( "'" + h + "'" ) );
 	}
 } );
-check( 'detay: dört bilgi kartı (MYK Kodu/Seviye/Revizyon/Sektör) qual-facts içinde', /class="qual-facts"/.test( single ) && [ 'MYK Kodu', 'Seviye', 'Revizyon', 'Sektör' ].every( function ( l ) { return single.indexOf( "esc_html_e( '" + l + "'" ) !== -1; } ) );
-check( 'detay: revizyon yoksa sahte değer yerine "Kurum tarafından doğrulanacak"', /_mb_revision/.test( single ) && /Kurum tarafından doğrulanacak/.test( single ) );
-check( 'detay: editör içeriği doluysa önce o (the_content), boşsa etiketli genel açıklama', /get_the_content\(\)/.test( single ) && /the_content\(\)/.test( single ) && /qual-placeholder/.test( single ) );
-check( 'detay: örnek birimler "Örnek yapı" uyarısıyla ve is-sample işaretiyle (doğrulanmış gibi DEĞİL)', /Örnek yapı/.test( single ) && /unit-list is-sample/.test( single ) );
-check( 'detay: sınav yapısı ve doküman "Bilgi güncellenecektir" ile etiketli; sahte doküman URL yok', ( single.match( /Bilgi güncellenecektir/g ) || [] ).length >= 2 && /mavibelge_url\(\s*'dokumanlar'\s*\)/.test( single ) && ! /\.pdf/.test( single ) );
+check( 'detay: bilgi kartları (MYK Kodu/Seviye/Revizyon/Sektör) qual-facts içinde, yalnız dolu alan için', /class="qual-facts"/.test( single ) && [ 'MYK Kodu', 'Seviye', 'Revizyon', 'Sektör' ].every( function ( l ) { return single.indexOf( "__( '" + l + "'" ) !== -1; } ) && /if \( '' !== \$revision \)/.test( single ) );
+check( 'detay: 2026-12-11 — boş alan için yer tutucu YOK ("Kurum tarafından doğrulanacak" kaldırıldı)', /_mb_revision/.test( single ) && ! /Kurum tarafından doğrulanacak/.test( single ) && ! /pending_label/.test( single ) );
+check( 'detay: editör içeriği doluysa önce o (the_content), boşsa söz vermeyen genel tek cümle', /get_the_content\(\)/.test( single ) && /the_content\(\)/.test( single ) && ! /qual-placeholder/.test( single ) && ! /kurum onayının ardından/.test( single ) );
+check( 'detay: 2026-12-11 — örnek "Yeterlilik Birimleri" (A1/B1/B2) ve "İlgili Dokümanlar" yer tutucu kartı kaldırıldı', ! /Örnek yapı/.test( single ) && ! /unit-list/.test( single ) && ! /Yeterlilik Birimleri/.test( single ) && ! /İlgili Dokümanlar/.test( single ) && ! /Ulusal Yeterlilik Dokümanı/.test( single ) );
+check( 'detay: 2026-12-11 — "Bilgi güncellenecektir" yer tutucusu yok; sınav yapısı iki genel satır; sahte doküman URL yok', ! /Bilgi güncellenecektir/.test( single ) && ! /Geçme notu/.test( single ) && /Teorik sınav/.test( single ) && /Performansa dayalı uygulama sınavı/.test( single ) && ! /\.pdf/.test( single ) );
 check( 'detay: belge yenileme bağlantısı mavibelge_url', /mavibelge_url\(\s*'belge-yenileme'\s*\)/.test( single ) );
 var asideStart = single.indexOf( '<aside class="sticky-cta"' );
 var aside = single.slice( asideStart, single.indexOf( '</aside>', asideStart ) );
@@ -84,7 +84,7 @@ check( 'detay: ücret yoksa bilgi mesajı + Sınav Ücretleri bağlantısı; fiy
 check( 'detay: "Sınav Ücretlerini Gör" ve "Bu Yeterlilik İçin Başvur" düğmeleri; başvuru helper ile', /Sınav Ücretlerini Gör/.test( aside ) && /Bu Yeterlilik İçin Başvur/.test( aside ) && /mavibelge_application_url\(/.test( aside ) );
 check( 'detay: aside başlıkları H2 (H1->H2 sırası; H3 atlaması yok)', /<h2 class="qual-cta-title">/.test( aside ) && ! /<h3/.test( single ) );
 check( 'fee-options: çok seçenekli ücret aside\'da açık gösterilebilir (expanded), tüm seçenekler korunur', /expanded/.test( feeOptions ) && /foreach \( \$options as \$option \)/.test( feeOptions ) );
-check( 'detay: doküman ikonu merkezi ikon sisteminden (mavibelge_icon_svg ui/document)', /mavibelge_icon_svg\(\s*'ui',\s*'document'/.test( single ) && /'document'\s*=>/.test( read( 'inc/icons.php' ) ) );
+check( 'detay: meslek belgesi kartı doküman ikonunu merkezi ikon sisteminden alır (mavibelge_icon_svg ui/document)', /occupation-document-card/.test( single ) && /mavibelge_icon_svg\(\s*'ui',\s*'document'/.test( read( 'template-parts/content/occupation-document-card.php' ) ) && /'document'\s*=>/.test( read( 'inc/icons.php' ) ) );
 
 /* ---------- arşiv ---------- */
 check( 'arşiv: page-hero (Tüm Meslekler ve Yeterlilikler + açıklama + eyebrow + breadcrumb)', /page\/page-hero/.test( archive ) && /Tüm Meslekler ve Yeterlilikler/.test( archive ) && /MYK ulusal yeterlilik sistemine göre belgelendirdiğimiz tüm meslekleri arayın ve filtreleyin\./.test( archive ) && /'eyebrow'\s*=>\s*__\( 'Meslekler ve Belgeler'/.test( archive ) && /breadcrumb_items/.test( archive ) );

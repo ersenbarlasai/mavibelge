@@ -361,11 +361,8 @@ legend { font-weight: 700; padding: 0 var(--space-2); color: var(--color-navy-90
 .qual-facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .qual-facts li { background: var(--color-gray-50); border-radius: var(--radius-sm); padding: var(--space-3); }
 .qual-facts li strong { display: block; font-size: var(--fs-xs); color: var(--color-gray-700); text-transform: uppercase; letter-spacing: 0.04em; }
-.unit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.unit-list li { display: flex; gap: var(--space-3); padding: var(--space-3); background: var(--color-white); border: 1px solid var(--color-gray-200); border-radius: var(--radius-sm); }
-.unit-list li .unit-code { font-weight: 700; color: var(--color-blue-600); flex-shrink: 0; }
 .sticky-cta { position: sticky; top: calc(var(--header-h) + 24px); }
-/* Faz 12e: yeterlilik detayı (yeterlilik.html) — kahraman, içerik aralıkları, örnek-yapı işareti, CTA kartı */
+/* Faz 12e: yeterlilik detayı (yeterlilik.html) — kahraman, içerik aralıkları, CTA kartı (2026-12-11: örnek birim listesi kaldırıldı) */
 .qual-hero { padding: var(--space-8) 0; }
 .qual-hero h1 { overflow-wrap: anywhere; }
 .qual-hero .qual-hero-meta a { color: #9dc1f7; }
@@ -374,8 +371,6 @@ legend { font-weight: 700; padding: 0 var(--space-2); color: var(--color-navy-90
 .qual-detail-main > h2:first-child { margin-top: 0; }
 .qual-facts li span { display: block; overflow-wrap: anywhere; }
 .qual-summary { margin-top: var(--space-4); }
-.qual-sample-note { margin-bottom: var(--space-3); }
-.unit-list.is-sample li { border-style: dashed; }
 .qual-cta-card { display: flex; flex-direction: column; gap: var(--space-3); }
 .qual-cta-title { margin: 0; font-size: var(--fs-lg); }
 .qual-cta-title:not(:first-child) { margin-top: var(--space-4); }
