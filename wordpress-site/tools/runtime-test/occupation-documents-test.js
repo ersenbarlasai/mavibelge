@@ -105,16 +105,16 @@ function docSection(html) {
 
 (async () => {
 	const setup = JSON.parse(fs.readFileSync(path.join(OUT, 'setup.json'), 'utf8'));
-	check('kurulum: gerçek katalog (83 yeterlilik + 103 ücret yayında), önceden yüklenmiş PDF ilk belgeyle birebir, genel doküman; eklenti 0.5.8',
-		setup.ok === true && setup.quals === 83 && setup.fees === 103 && setup.pre_sha === setup.first_sha && setup.manifest_cnt === N && snap().version === '0.5.8', JSON.stringify(setup));
+	check('kurulum: gerçek katalog (83 yeterlilik + 103 ücret yayında), önceden yüklenmiş PDF ilk belgeyle birebir, genel doküman; eklenti 0.5.9',
+		setup.ok === true && setup.quals === 83 && setup.fees === 103 && setup.pre_sha === setup.first_sha && setup.manifest_cnt === N && snap().version === '0.5.9', JSON.stringify(setup));
 	let urls = fxj('urls', OTHER);
 
 	/* ---------------- 1) yönetici sayfası, yetki, nonce ---------------- */
 	const page = await req('GET', PAGE, { user: 'mbadmin' });
 	const m = page.body.match(/var mbImportApply = (\{[\s\S]*?\});/);
 	const cfg = m ? JSON.parse(m[1]) : null;
-	check('yönetici sayfası 200; "8) Meslek belgeleri (PDF)" bölümü + önizleme düğmesi; on sekiz action + action-özel nonce',
-		page.status === 200 && /8\) Meslek belgeleri \(PDF\)/.test(page.body) && /id="mb-preview-document-import"/.test(page.body) && !!cfg && Object.keys(cfg.actions).length === 18 && !!cfg.nonces.preview_document_import && !!cfg.nonces.apply_document_import && !!cfg.nonces.rollback_document_import, page.status);
+	check('yönetici sayfası 200; "8) Meslek belgeleri (PDF)" bölümü + önizleme düğmesi; yirmi bir action + action-özel nonce',
+		page.status === 200 && /8\) Meslek belgeleri \(PDF\)/.test(page.body) && /id="mb-preview-document-import"/.test(page.body) && !!cfg && Object.keys(cfg.actions).length === 21 && !!cfg.nonces.preview_document_import && !!cfg.nonces.apply_document_import && !!cfg.nonces.rollback_document_import, page.status);
 	if (!cfg) {
 		console.log('\n' + pass + '/' + (pass + fail) + ' meslek belgeleri runtime testi geçti (yapılandırma yok).');
 		process.exit(1);

@@ -131,6 +131,18 @@ class MaviBelge_Core_Import_Apply_Page {
 		self::dispatch( 'rollback_document_import' );
 	}
 
+	public static function handle_preview_tariff_occupations() {
+		self::dispatch( 'preview_tariff_occupations' );
+	}
+
+	public static function handle_apply_tariff_occupations() {
+		self::dispatch( 'apply_tariff_occupations' );
+	}
+
+	public static function handle_rollback_tariff_occupations() {
+		self::dispatch( 'rollback_tariff_occupations' );
+	}
+
 	/**
 	 * Tek dağıtıcı. Sıra: kapı seviyesi -> kapalı request şekli -> action'a özel nonce -> servis.
 	 * Kapılar başarısızsa servis HİÇ oluşturulmaz.
@@ -220,6 +232,15 @@ class MaviBelge_Core_Import_Apply_Page {
 			case 'rollback_document_import':
 				$result = $service->rollback_document_import( $data['rollback_digest'], $data['confirm_phrase'] );
 				break;
+			case 'preview_tariff_occupations':
+				$result = $service->preview_tariff_occupations();
+				break;
+			case 'apply_tariff_occupations':
+				$result = $service->apply_tariff_occupations( $data['plan_digest'], $data['confirm_phrase'] );
+				break;
+			case 'rollback_tariff_occupations':
+				$result = $service->rollback_tariff_occupations( $data['rollback_digest'], $data['confirm_phrase'] );
+				break;
 			default: // advance_rollback
 				$result = $service->advance_rollback( $data['run_uid'], $data['expected_checkpoint'] );
 				break;
@@ -276,6 +297,7 @@ class MaviBelge_Core_Import_Apply_Page {
 		self::render_fee_publish();
 		self::render_group_correction();
 		self::render_document_import();
+		self::render_tariff_occupations();
 		echo '<div id="mb-import-status" class="notice inline" role="status" aria-live="polite" style="display:none"><p></p></div>';
 	}
 
@@ -403,6 +425,24 @@ class MaviBelge_Core_Import_Apply_Page {
 		echo '<p><label for="mb-document-rollback-phrase"><strong>Geri alma onay ifadesi</strong> — aynen yazın: <code id="mb-document-rollback-phrase-hint"></code></label><br />';
 		echo '<input type="text" id="mb-document-rollback-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
 		echo '<button type="button" class="button" id="mb-start-document-rollback">Son belge aktarımını geri al</button></p>';
+		echo '</div>';
+	}
+
+	/** 2026-12-16 — tarifede olup meslek kaydı olmayan meslekleri TASLAK olarak ekler ve ücretlerini bağlar. */
+	private static function render_tariff_occupations() {
+		echo '<h3>9) Tarifede olup meslek kaydı olmayan meslekler (' . esc_html( MaviBelge_Core_Import_Tariff_Occupations::TOOL_VERSION ) . ')</h3>';
+		echo '<p>Sektör sayfaları yalnız meslek (yeterlilik) kayıtlarını listeler. Bu araç, yayındaki <strong>bağlantısız</strong> ücretlerin meslek adı, seviyesi ve sektöründen <strong>taslak</strong> meslek kaydı oluşturur ve ücreti o kayda bağlar. MYK kodu <strong>üretilmez</strong>, boş bırakılır. Taslaklar ziyaretçiye görünmez: kurum teyidinden sonra MYK kodunu girip her mesleği Yeterlilikler ekranından yayınlayın. Aynı ad ve seviyede meslek varsa atlanır. Ücretin adı, fiyatı ve yayın durumu değişmez. Geri alma, yalnız son eklemenin o zamandan beri değişmemiş taslaklarını siler ve ücretleri yeniden bağlantısız yapar.</p>';
+		echo '<p><button type="button" class="button" id="mb-preview-tariff-occupations">Eksik meslek önizlemesi (salt okunur)</button></p>';
+		echo '<div id="mb-tariff-occupations-result" style="display:none;max-width:1100px"></div>';
+		echo '<div id="mb-tariff-occupations-confirm" style="display:none;max-width:820px">';
+		echo '<p><label for="mb-occupations-apply-phrase"><strong>Ekleme onay ifadesi</strong> — aynen yazın: <code id="mb-occupations-apply-phrase-hint"></code></label><br />';
+		echo '<input type="text" id="mb-occupations-apply-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
+		echo '<button type="button" class="button button-primary" id="mb-start-occupations-apply">Meslekleri taslak olarak ekle</button></p>';
+		echo '</div>';
+		echo '<div id="mb-tariff-occupations-rollback" style="display:none;max-width:820px">';
+		echo '<p><label for="mb-occupations-rollback-phrase"><strong>Geri alma onay ifadesi</strong> — aynen yazın: <code id="mb-occupations-rollback-phrase-hint"></code></label><br />';
+		echo '<input type="text" id="mb-occupations-rollback-phrase" class="regular-text" autocomplete="off" spellcheck="false" /> ';
+		echo '<button type="button" class="button" id="mb-start-occupations-rollback">Son eklemeyi geri al</button></p>';
 		echo '</div>';
 	}
 

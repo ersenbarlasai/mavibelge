@@ -57,7 +57,7 @@ if ( taxonomy_exists( 'mb_sektor' ) ) {
 		<?php else : ?>
 			<?php get_template_part( 'template-parts/content/content-none', null, array(
 				'title'   => __( 'Sektör listesi henüz yayınlanmadı', 'mavibelge' ),
-				'message' => __( 'Sektör taksonomi terimleri kurum onayının ardından Faz 6 veri aktarımında eklenecektir.', 'mavibelge' ),
+				'message' => __( 'Sektör listesi hazırlanıyor. Bilgi almak için bizimle iletişime geçebilirsiniz.', 'mavibelge' ),
 			) ); ?>
 		<?php endif; ?>
 	</div>

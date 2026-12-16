@@ -59,6 +59,9 @@ class MaviBelge_Core_Audit_Log {
 	// 2026-12-10: meslek PDF belgeleri aktarımı (taslak doküman + PDF eki); run'a bağlı değildir.
 	const EVENT_IMPORT_DOCUMENTS_APPLIED     = 'import_documents_applied';
 	const EVENT_IMPORT_DOCUMENTS_ROLLED_BACK = 'import_documents_rolled_back';
+	// 2026-12-16: tarifede olup meslek kaydı olmayan ücretler için taslak meslek + bağlantı; run'a bağlı değildir.
+	const EVENT_IMPORT_TARIFF_OCCUPATIONS_APPLIED     = 'import_tariff_occupations_applied';
+	const EVENT_IMPORT_TARIFF_OCCUPATIONS_ROLLED_BACK = 'import_tariff_occupations_rolled_back';
 
 	/** Faz 6B4 — sektör görsel eşlemesi değişti (context: eski/yeni map digest'i + değişen slug adları; dosya yolu YOK). */
 	const EVENT_IMPORT_IMAGE_MAP_CHANGED  = 'import_image_map_changed';

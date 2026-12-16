@@ -64,11 +64,11 @@ function test(name, ok) {
 	}
 }
 
-const ACTIONS = ['save_sector_image_map', 'preview_stage', 'start_apply', 'advance_apply', 'preview_rollback', 'start_rollback', 'advance_rollback', 'preview_publish', 'publish_pages', 'preview_fee_publish', 'activate_fees', 'deactivate_fees', 'preview_group_correction', 'apply_group_correction', 'rollback_group_correction', 'preview_document_import', 'apply_document_import', 'rollback_document_import'];
+const ACTIONS = ['save_sector_image_map', 'preview_stage', 'start_apply', 'advance_apply', 'preview_rollback', 'start_rollback', 'advance_rollback', 'preview_publish', 'publish_pages', 'preview_fee_publish', 'activate_fees', 'deactivate_fees', 'preview_group_correction', 'apply_group_correction', 'rollback_group_correction', 'preview_document_import', 'apply_document_import', 'rollback_document_import', 'preview_tariff_occupations', 'apply_tariff_occupations', 'rollback_tariff_occupations'];
 
 /* ---- HTTP yüzeyi ---- */
 test('Admin yüzeyi: yalnız wp_ajax_ ile kayıtlı (yedi action ACTIONS sabitinden döngüyle); wp_ajax_nopriv_ HİÇ YOK', /add_action\(\s*'wp_ajax_'\s*\.\s*MaviBelge_Core_Import_Admin_Gates::ACTION_PREFIX\s*\.\s*\$action/.test(SRC.page) && !/nopriv/i.test(SRC.page));
-test('Admin yüzeyi: ACTIONS sabiti tam olarak on sekiz action tanımlar (Faz 15: +ücret yayını önizleme/etkinleştir/geri al; 2026-12-09: +grup düzeltme önizleme/uygula/geri al; 2026-12-10: +meslek belgesi önizleme/aktar/geri al)', ACTIONS.every((a) => new RegExp("'" + a + "'\\s*=>\\s*array\\(\\s*'level'").test(SRC.gates)) && (SRC.gates.match(/'level'\s*=>/g) || []).length === 18);
+test('Admin yüzeyi: ACTIONS sabiti tam olarak yirmi bir action tanımlar (Faz 15: +ücret yayını önizleme/etkinleştir/geri al; 2026-12-09: +grup düzeltme önizleme/uygula/geri al; 2026-12-10: +meslek belgesi önizleme/aktar/geri al; 2026-12-16: +tarife meslekleri önizleme/uygula/geri al)', ACTIONS.every((a) => new RegExp("'" + a + "'\\s*=>\\s*array\\(\\s*'level'").test(SRC.gates)) && (SRC.gates.match(/'level'\s*=>/g) || []).length === 21);
 test('Faz 15: ücret etkinleştirme/geri alma apply ile AYNI kapı seviyesinde (run); önizleme salt okunur (read)', /'preview_fee_publish'\s*=>\s*array\(\s*'level'\s*=>\s*'read'/.test(SRC.gates) && /'activate_fees'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates) && /'deactivate_fees'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates));
 test('Admin yüzeyi: her action için controller giriş noktası (handle_<action>) var', ACTIONS.every((a) => new RegExp('public static function handle_' + a + '\\(').test(SRC.page)));
 test('Admin yüzeyi: REST route, admin-post.php action\'ı, doğrudan erişilebilir runner, cron veya shutdown yazımı YOK',
@@ -193,7 +193,17 @@ test('Rollback servisi: eski toplu rollback() korunur; resumable start/advance a
 test('Bootstrap: yeni sınıflar mavibelge-core.php\'de yüklenir; admin controller yalnız admin bağlamında (class-plugin.php)',
 	['class-import-plan-snapshot.php', 'class-import-sector-image-map.php', 'class-import-runtime-factory.php', 'class-import-admin-gates.php', 'class-import-admin-run-service.php'].every((f) => SRC.bootstrap.includes("'includes/import/" + f + "'"))
 	&& /require_once \$path \. 'admin\/class-import-apply-page\.php';/.test(read(PLUGIN, 'includes', 'class-plugin.php')) && /MaviBelge_Core_Import_Apply_Page::init\(\);/.test(SRC.plugin));
-test('Bootstrap: eklenti sürümü başlıkta ve sabitte 0.5.8', /\*\s+Version:\s+0\.5\.8/.test(SRC.bootstrap) && /define\(\s*'MAVIBELGE_CORE_VERSION',\s*'0\.5\.8'\s*\)/.test(SRC.bootstrap));
+test('Bootstrap: eklenti sürümü başlıkta ve sabitte 0.5.9', /\*\s+Version:\s+0\.5\.9/.test(SRC.bootstrap) && /define\(\s*'MAVIBELGE_CORE_VERSION',\s*'0\.5\.9'\s*\)/.test(SRC.bootstrap));
+
+/* ---- 2026-12-16: tarife meslekleri ---- */
+const toEngine = stripPhpComments(read(PLUGIN, 'includes', 'import', 'class-import-tariff-occupations.php'));
+const toStore = stripPhpComments(read(PLUGIN, 'includes', 'import', 'class-import-wp-tariff-occupation-store.php'));
+test('Tarife meslekleri: önizleme read, uygula/geri al run kapısında; admin servisi yalnız tariff_occupations() aracını kullanır',
+	/'preview_tariff_occupations'\s*=>\s*array\(\s*'level'\s*=>\s*'read'/.test(SRC.gates) && /'apply_tariff_occupations'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates) && /'rollback_tariff_occupations'\s*=>\s*array\(\s*'level'\s*=>\s*'run'/.test(SRC.gates) && (SRC.adminSvc.match(/->tariff_occupations\(\)/g) || []).length === 2);
+test('Tarife meslekleri: yalnız TASLAK oluşturur, yayınlamaz; MYK kodu veya ücret tutarı YAZMAZ; yazılan meta kapalı küme',
+	/'post_status'\s*=>\s*'draft'/.test(toStore) && !/wp_publish_post|wp_update_post/.test(toStore) && JSON.stringify((toStore.match(/update_post_meta\(\s*\$\w+,\s*[^,]+/g) || []).map((s) => s.split(',')[1].trim())) === JSON.stringify(["'_mb_level'", "'_mb_record_status'", 'self::LINK_META']));
+test('Tarife meslekleri: silme yalnız taslak mb_yeterlilik için; durum option\'ı autoload=no ve uninstall kapsamında; motor WordPress\'e doğrudan yazmaz',
+	/'mb_yeterlilik' !== \$post->post_type \|\| 'draft' !== \$post->post_status/.test(toStore) && (toStore.match(/wp_delete_post\(/g) || []).length === 1 && /update_option\(\s*self::STATE_OPTION,\s*\$state,\s*false\s*\)/.test(toStore) && /'mavibelge_core_tariff_occupations_state'/.test(toStore) && /'mavibelge_core_tariff_occupations_state'/.test(SRC.uninstall) && !/wp_insert_post|update_post_meta|update_option|wp_delete_post|\$wpdb/.test(toEngine));
 
 /* ---- JavaScript: yalnız orkestrasyon ---- */
 test('JS: innerHTML/outerHTML/insertAdjacentHTML/document.write/eval/Function( YOK — sunucu yanıtı yalnız textContent ile gösterilir', !/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|setTimeout\(\s*['"]/.test(js));
