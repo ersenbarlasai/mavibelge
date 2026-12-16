@@ -109,8 +109,10 @@ $results                 = mavibelge_get_qualification_results( $forced_filters 
 			'template-parts/content/content-none',
 			null,
 			array(
-				'title'   => __( 'Bu sektörde eşleşen yeterlilik kaydı yok', 'mavibelge' ),
-				'message' => __( 'Farklı bir anahtar kelime veya seviye ile tekrar deneyin ya da içerik Faz 6 aktarımıyla eklenecektir.', 'mavibelge' ),
+				'title'        => __( 'Bu sektörde eşleşen yeterlilik kaydı yok', 'mavibelge' ),
+				'message'      => __( 'Farklı bir anahtar kelime veya seviye ile tekrar deneyin. Bu sektördeki sınav ücretlerini Sınav Ücretleri sayfasında görebilirsiniz.', 'mavibelge' ),
+				'action_label' => __( 'Bu sektörün sınav ücretleri', 'mavibelge' ),
+				'action_url'   => is_a( $term, 'WP_Term' ) ? add_query_arg( 'mb_sector', $term->slug, mavibelge_url( 'sinav-ucretleri' ) ) : mavibelge_url( 'sinav-ucretleri' ),
 			)
 		);
 	endif;

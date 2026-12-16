@@ -811,6 +811,95 @@
 		} );
 	}
 
+	/* ---------------- tarifede olup meslek kaydı olmayan meslekler (2026-12-16) ---------------- */
+	var lastOccupationsPreview = null;
+	var previewOccupationsBtn = el( 'mb-preview-tariff-occupations' );
+	if ( previewOccupationsBtn ) {
+		previewOccupationsBtn.addEventListener( 'click', function () {
+			if ( busy ) {
+				return;
+			}
+			lock( true );
+			post( 'preview_tariff_occupations', {} ).then( function ( data ) {
+				lock( false );
+				var box = el( 'mb-tariff-occupations-result' );
+				clear( box );
+				box.style.display = 'block';
+				el( 'mb-tariff-occupations-confirm' ).style.display = 'none';
+				el( 'mb-tariff-occupations-rollback' ).style.display = 'none';
+				lastOccupationsPreview = null;
+				if ( ! data || data.ok !== true ) {
+					show( message( data && data.error_code ), 'error' );
+					return;
+				}
+				lastOccupationsPreview = data;
+				line( box, 'Bağlantısız yayında ücret: ' + data.summary.total + ' — taslak meslek oluşturulacak ' + data.summary.ready + ', atlanan ' + data.summary.skipped + '.' );
+				if ( data.rows.length ) {
+					var table = document.createElement( 'table' );
+					table.className = 'widefat striped';
+					var head = document.createElement( 'tr' );
+					[ 'Ücret', 'Meslek', 'Seviye', 'Sektör', 'Durum' ].forEach( function ( h ) {
+						line( head, h, 'th' );
+					} );
+					var thead = document.createElement( 'thead' );
+					thead.appendChild( head );
+					table.appendChild( thead );
+					var tbody = document.createElement( 'tbody' );
+					data.rows.forEach( function ( r ) {
+						var tr = document.createElement( 'tr' );
+						line( tr, '#' + r.fee_id, 'td' );
+						line( tr, r.name || '—', 'td' );
+						line( tr, r.level || '—', 'td' );
+						line( tr, r.sector_slug || '—', 'td' );
+						line( tr, r.status_label + ( r.existing_id ? ' (#' + r.existing_id + ')' : '' ), 'td' );
+						tbody.appendChild( tr );
+					} );
+					table.appendChild( tbody );
+					box.appendChild( table );
+				}
+				if ( data.apply_phrase ) {
+					el( 'mb-occupations-apply-phrase-hint' ).textContent = data.apply_phrase;
+					el( 'mb-occupations-apply-phrase' ).value = '';
+					el( 'mb-tariff-occupations-confirm' ).style.display = 'block';
+				}
+				if ( data.rollback.available ) {
+					line( box, 'Geri alınabilir son ekleme: ' + data.rollback.rows.length + ' meslek, o zamandan beri değişmiş ' + data.rollback.blocked + '.' );
+					if ( data.rollback_phrase ) {
+						el( 'mb-occupations-rollback-phrase-hint' ).textContent = data.rollback_phrase;
+						el( 'mb-occupations-rollback-phrase' ).value = '';
+						el( 'mb-tariff-occupations-rollback' ).style.display = 'block';
+					}
+				}
+			} );
+		} );
+	}
+
+	var startOccupationsApply = el( 'mb-start-occupations-apply' );
+	if ( startOccupationsApply ) {
+		startOccupationsApply.addEventListener( 'click', function () {
+			if ( busy || ! lastOccupationsPreview || ! lastOccupationsPreview.apply_phrase ) {
+				return;
+			}
+			lock( true );
+			finish( post( 'apply_tariff_occupations', { plan_digest: lastOccupationsPreview.plan_digest, confirm_phrase: el( 'mb-occupations-apply-phrase' ).value } ).then( function ( data ) {
+				return groupFinish( data, 'Meslekler taslak olarak eklendi.' );
+			} ) );
+		} );
+	}
+
+	var startOccupationsRollback = el( 'mb-start-occupations-rollback' );
+	if ( startOccupationsRollback ) {
+		startOccupationsRollback.addEventListener( 'click', function () {
+			if ( busy || ! lastOccupationsPreview || ! lastOccupationsPreview.rollback_phrase ) {
+				return;
+			}
+			lock( true );
+			finish( post( 'rollback_tariff_occupations', { rollback_digest: lastOccupationsPreview.rollback.rollback_digest, confirm_phrase: el( 'mb-occupations-rollback-phrase' ).value } ).then( function ( data ) {
+				return groupFinish( data, 'Son meslek ekleme geri alındı.' );
+			} ) );
+		} );
+	}
+
 	/* ---------------- run listesi: devam et / geri alma ---------------- */
 	var pendingRollback = null;
 	document.addEventListener( 'click', function ( event ) {

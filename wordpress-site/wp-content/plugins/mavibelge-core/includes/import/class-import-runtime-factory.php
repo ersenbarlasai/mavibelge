@@ -246,6 +246,21 @@ class MaviBelge_Core_Import_Runtime_Factory {
 		);
 	}
 
+	/**
+	 * @return MaviBelge_Core_Import_Tariff_Occupations 2026-12-16: bağlantısız yayında ücretlerden TASLAK meslek kaydı oluşturan dar
+	 *   araç (önizleme / uygula / geri al). Veri dizini KULLANMAZ; kapılar apply ile aynıdır.
+	 */
+	public function tariff_occupations() {
+		return $this->memoize(
+			'tariff_occupations',
+			function () {
+				$store = isset( $this->overrides['tariff_occupation_store'] ) ? $this->overrides['tariff_occupation_store'] : new MaviBelge_Core_Import_WP_Tariff_Occupation_Store();
+				$bump  = array_key_exists( 'cache_bump', $this->overrides ) ? $this->overrides['cache_bump'] : ( class_exists( 'MaviBelge_Core_Cache' ) ? array( 'MaviBelge_Core_Cache', 'bump' ) : null );
+				return new MaviBelge_Core_Import_Tariff_Occupations( $store, $this->transaction(), $this->run_store(), $this->audit_sink(), $bump );
+			}
+		);
+	}
+
 	private function memoize( $key, callable $build ) {
 		if ( ! array_key_exists( $key, $this->memo ) ) {
 			$this->memo[ $key ] = call_user_func( $build );

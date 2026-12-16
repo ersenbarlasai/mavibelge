@@ -364,6 +364,39 @@ class MaviBelge_Core_Import_Admin_Run_Service {
 		return self::fee_publish_result( $this->factory->document_import()->rollback_import( $rollbackDigest ) );
 	}
 
+	/** 2026-12-16 — SALT OKUNUR: bağlantısız yayında ücretler ve oluşturulacak taslak meslekler. Hiçbir şey yazmaz. */
+	public function preview_tariff_occupations() {
+		$pv = $this->factory->tariff_occupations()->preview();
+		foreach ( $pv['rows'] as $i => $row ) {
+			$pv['rows'][ $i ]['status_label'] = MaviBelge_Core_Import_Tariff_Occupations::STATUS_LABELS[ $row['status'] ];
+		}
+		$rb                    = $pv['rollback'];
+		$pv['apply_phrase']    = $pv['ok'] && $pv['summary']['ready'] > 0 ? MaviBelge_Core_Import_Admin_Gates::tariff_occupations_phrase( 'apply', $pv['plan_digest'] ) : null;
+		$pv['rollback_phrase'] = $rb['available'] && 0 === $rb['blocked'] ? MaviBelge_Core_Import_Admin_Gates::tariff_occupations_phrase( 'rollback', $rb['rollback_digest'] ) : null;
+		return $pv;
+	}
+
+	/** 2026-12-16 — onaylı taslak meslek oluşturma. İfade: `MESLEK EKLE <özet ilk 12>`. */
+	public function apply_tariff_occupations( $planDigest, $confirmPhrase ) {
+		return $this->tariff_occupations_action( 'apply', $planDigest, $confirmPhrase );
+	}
+
+	/** 2026-12-16 — son taslak meslek oluşturmanın geri alınması. İfade: `MESLEK EKLEME GERI AL <özet ilk 12>`. */
+	public function rollback_tariff_occupations( $rollbackDigest, $confirmPhrase ) {
+		return $this->tariff_occupations_action( 'rollback', $rollbackDigest, $confirmPhrase );
+	}
+
+	private function tariff_occupations_action( $mode, $digest, $confirmPhrase ) {
+		if ( ! MaviBelge_Core_Import_Apply_Plan::is_digest( $digest ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'invalid_confirmation' ) );
+		}
+		if ( ! MaviBelge_Core_Import_Admin_Gates::phrase_matches( $confirmPhrase, MaviBelge_Core_Import_Admin_Gates::tariff_occupations_phrase( $mode, $digest ) ) ) {
+			return self::fee_publish_result( array( 'ok' => false, 'status' => 'rejected', 'error_code' => 'confirmation_phrase_mismatch' ) );
+		}
+		$tool = $this->factory->tariff_occupations();
+		return self::fee_publish_result( 'apply' === $mode ? $tool->apply_occupations( $digest ) : $tool->rollback_occupations( $digest ) );
+	}
+
 	/** Ücret yayın sonucunu KAPALI, güvenli şekle indirger. */
 	private static function fee_publish_result( array $r ) {
 		return array(

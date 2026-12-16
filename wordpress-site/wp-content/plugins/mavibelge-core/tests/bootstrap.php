@@ -132,6 +132,9 @@ require_once dirname( __DIR__ ) . '/includes/import/class-import-wp-group-correc
 require_once dirname( __DIR__ ) . '/includes/import/interface-import-document-store.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-document-import.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-wp-document-store.php';
+require_once dirname( __DIR__ ) . '/includes/import/interface-import-tariff-occupation-store.php';
+require_once dirname( __DIR__ ) . '/includes/import/class-import-tariff-occupations.php';
+require_once dirname( __DIR__ ) . '/includes/import/class-import-wp-tariff-occupation-store.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-runtime-factory.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-admin-gates.php';
 require_once dirname( __DIR__ ) . '/includes/import/class-import-admin-run-service.php';
